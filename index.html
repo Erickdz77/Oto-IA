@@ -20,14 +20,35 @@
   #box button{padding:12px 20px;border-radius:10px;border:0;font-size:16px;margin-right:8px}
   #save{background:#fff;color:#000}
   #close{background:#1a2430;color:#cfd8e3}
+  #menu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;width:44px;height:44px;background:none;border:0;color:#6b7c8f;font-size:24px}
+  #hp{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box}
+  #hp.show{display:flex}
+  #hp h2{font-weight:300;letter-spacing:.2em;font-size:17px;margin:0 0 12px;color:#9fb3c8}
+  #log{flex:1;overflow-y:auto}
+  .m{max-width:85%;margin:8px 0;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.4}
+  .u{margin-left:auto;background:#16222e;color:#cfe3f5}
+  .o{background:#0d1218;border:1px solid #1d2733;color:#cfd8e3}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #1d2733;color:#cfd8e3;font-size:15px}
+  #hp button{padding:10px 16px;border-radius:10px;border:0;background:#1a2430;color:#cfd8e3;font-size:15px}
+  #hp .danger{background:#2a1517;color:#ffb4ab}
+  #hf{width:22px;height:22px}
+  @keyframes fi{from{opacity:0}to{opacity:1}}
+  #name,#txt{animation:fi 2s ease both}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="name">OTO</div>
 <button id="cfg" aria-label="Configurações">⚙</button>
+<button id="menu" aria-label="Conversa e configurações">☰</button>
 <div id="txt">Toque na tela e fale comigo.</div>
 
+<div id="hp">
+  <h2>OTO · CONVERSA</h2>
+  <div id="log"></div>
+  <div class="row"><span>Modo mãos livres</span><input type="checkbox" id="hf"></div>
+  <div class="row"><button id="clr" class="danger">Apagar memória e histórico</button><button id="hpx">Fechar</button></div>
+</div>
 <div id="box">
   <div>
     <h2>Chave da API</h2>
@@ -41,7 +62,23 @@
 window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]; // se o primeiro estiver lotado, tenta o segundo
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
-const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo, atencioso e caloroso: tom suave e natural, frases curtas, no máximo 3 frases. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta.";
+const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo, atencioso e caloroso: tom suave e natural, frases curtas, no máximo 3 frases. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta.";
+let hist = []; try{ hist = JSON.parse(localStorage.getItem("oto_hist") || "[]"); }catch(e){}
+let facts = []; try{ facts = JSON.parse(localStorage.getItem("oto_facts") || "[]"); }catch(e){}
+let handsfree = false, empties = 0, pendingUrl = null; try{ handsfree = localStorage.getItem("oto_hf") === "1"; }catch(e){}
+function persist(){ try{ localStorage.setItem("oto_hist", JSON.stringify(hist)); localStorage.setItem("oto_facts", JSON.stringify(facts)); }catch(e){} }
+function sys(){ return SYS + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
+function msgs(){ let c = hist.slice(-12); if(c.length && c[0].role !== "user") c = c.slice(1); return c; }
+const APPS = {whatsapp:"https://wa.me/", youtube:"https://www.youtube.com", instagram:"https://www.instagram.com", spotify:"https://open.spotify.com", tiktok:"https://www.tiktok.com", maps:"https://www.google.com/maps", telegram:"https://t.me", netflix:"https://www.netflix.com", gmail:"https://mail.google.com"};
+function runActions(t){
+  return t.replace(/\[\[(ABRIR|LEMBRAR):([^\]]*)\]\]/g, (m, k, v) => {
+    v = v.trim().toLowerCase();
+    if(k === "LEMBRAR" && v){ if(!facts.includes(v)) facts.push(v); if(facts.length > 25) facts.shift(); }
+    if(k === "ABRIR" && APPS[v]) pendingUrl = APPS[v];
+    return "";
+  }).trim();
+}
+function openUrl(u){ try{ const L = native && Cap.Plugins && Cap.Plugins.AppLauncher; if(L) L.openUrl({url:u}); else window.open(u, "_blank"); }catch(e){} }
 
 /* ---------- Esfera ---------- */
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
@@ -69,10 +106,11 @@ const rings = [
   {n:210, rad:1.60, tx:1.25, tz:0,    sp:-.15, oy:1.75}
 ];
 
+let ease = 0;
 function dot(x,y,z,s,a){
   const k = D/(D-z);
   const al = Math.max(.08, Math.min(1, (z/R+1.7)/3.4)) * a;
-  ctx.globalAlpha = al;
+  ctx.globalAlpha = al*ease;
   ctx.beginPath();
   ctx.arc(W/2 + x*k, H*0.40 + y*k, s*k, 0, 6.2832);
   ctx.fill();
@@ -84,6 +122,7 @@ const target = {idle:.15, listening:.55, thinking:.85, speaking:1};
 function frame(){
   t += .016;
   en += (target[state]-en)*.05;
+  ease = 1 - Math.pow(1 - Math.min(1, t/2), 3); const RS = R*(.55 + .45*ease);
   const pulse = (1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1));
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle = state==="listening" ? "#bfe3ff" : "#fff";
@@ -92,7 +131,7 @@ function frame(){
   for(const p of sph){
     const x1 = p[0]*cy + p[2]*sy, z1 = -p[0]*sy + p[2]*cy;
     const y2 = p[1]*cx - z1*sx, z2 = p[1]*sx + z1*cx;
-    dot(x1*R*pulse, y2*R*pulse, z2*R*pulse, 1.25, .95);
+    dot(x1*RS*pulse, y2*RS*pulse, z2*RS*pulse, 1.25, .95);
   }
 
   for(const g of rings){
@@ -102,7 +141,7 @@ function frame(){
       let x = Math.cos(a)*g.rad, y = 0, z = Math.sin(a)*g.rad;
       let y1 = y*cs - z*sn, z1 = y*sn + z*cs;        // inclina em X
       let x2 = x*cz - y1*sz, y2 = x*sz + y1*cz;       // inclina em Z
-      dot(x2*R, (y2 + g.oy)*R, z1*R, 1, .8);
+      dot(x2*RS, (y2 + g.oy)*RS, z1*RS, 1, .8);
     }
   }
   // três barras de pontos: se mexem enquanto você fala
@@ -114,7 +153,7 @@ function frame(){
     const w = .5 + .5*Math.sin(t*(state==="listening" ? 7 : 2.5) + c*1.7 + c*c*.8);
     const rows = 1 + Math.round(w*barAmp*5);
     for(let k=-rows;k<=rows;k++){
-      ctx.globalAlpha = .95 - Math.abs(k)*.08;
+      ctx.globalAlpha = (.95 - Math.abs(k)*.08)*ease;
       ctx.beginPath(); ctx.arc(bx + c*30, by + k*8, 1.9, 0, 6.2832); ctx.fill();
     }
   }
@@ -126,7 +165,7 @@ frame();
 /* ---------- Voz ---------- */
 const txt = document.getElementById("txt");
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-let rec = null, hist = [];
+let rec = null;
 
 function say(m){ txt.textContent = m; }
 function setState(s){ state = s; }
@@ -144,6 +183,13 @@ function stopTalking(){
   try{ if(native) TTS.stop(); else if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
 }
 
+function noSpeech(){
+  setState("idle");
+  if(handsfree && ++empties < 3){ setTimeout(() => { if(state==="idle" && handsfree) native ? listenNative() : listen(); }, 400); return; }
+  if(handsfree){ handsfree = false; empties = 0; try{ localStorage.setItem("oto_hf","0"); }catch(e){} say("Não ouvi nada, pausei o modo mãos livres. Toque na tela para continuar."); return; }
+  say("Não ouvi nada. Toque na tela e tente de novo.");
+}
+
 async function listenNative(){
   try{
     stopTalking();
@@ -152,8 +198,8 @@ async function listenNative(){
     setState("listening"); say("Estou ouvindo…");
     const r = await NativeSR.start({language:"pt-BR", maxResults:1, partialResults:false, popup:false});
     const s = r && r.matches && r.matches[0];
-    if(s){ say(s); setState("thinking"); ask(s); }
-    else { setState("idle"); say("Não ouvi nada. Toque na tela e tente de novo."); }
+    if(s){ empties = 0; say(s); setState("thinking"); ask(s); }
+    else noSpeech();
   }catch(e){ setState("idle"); say("Erro no microfone: " + (e.message || e)); }
 }
 
@@ -164,10 +210,10 @@ function listen(){
   rec.onresult = e => {
     let s = ""; for(const r of e.results) s += r[0].transcript;
     say(s);
-    if(e.results[e.results.length-1].isFinal){ rec.onend = null; setState("thinking"); ask(s); }
+    if(e.results[e.results.length-1].isFinal){ rec.onend = null; empties = 0; setState("thinking"); ask(s); }
   };
   rec.onerror = e => { setState("idle"); say(e.error==="not-allowed" ? "Permita o uso do microfone no navegador." : "Não consegui ouvir (" + e.error + "). Tente de novo."); };
-  rec.onend = () => { if(state==="listening"){ setState("idle"); say("Não ouvi nada. Toque na tela e tente de novo."); } };
+  rec.onend = () => { if(state==="listening") noSpeech(); };
   setState("listening"); say("Estou ouvindo…");
   rec.start();
 }
@@ -176,14 +222,16 @@ async function callGemini(key){
   let lastErr;
   for(let i=0;i<4;i++){
     const model = GEMINI_MODELS[i % GEMINI_MODELS.length];
+    const useSearch = i < 2 && /pesquis|not[ií]cia|hoje|agora|cota[cç][aã]o|clima|previs[aã]o|placar|quem ganhou|[uú]ltim|resultado/i.test(hist[hist.length-1].content);
     try{
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
         method:"POST",
         headers:{"content-type":"application/json", "x-goog-api-key":key},
         body: JSON.stringify({
-          system_instruction:{parts:[{text:SYS}]},
-          contents: hist.map(m => ({role: m.role==="assistant" ? "model" : "user", parts:[{text:m.content}]})),
-          generationConfig:{maxOutputTokens:1024}
+          system_instruction:{parts:[{text:sys()}]},
+          contents: msgs().map(m => ({role: m.role==="assistant" ? "model" : "user", parts:[{text:m.content}]})),
+          generationConfig:{maxOutputTokens:1024},
+          tools: useSearch ? [{google_search:{}}] : undefined
         })
       });
       const d = await r.json();
@@ -211,7 +259,7 @@ async function callModel(key){
         "anthropic-version":"2023-06-01",
         "anthropic-dangerous-direct-browser-access":"true"
       },
-      body: JSON.stringify({model:MODEL, max_tokens:300, system:SYS, messages:hist})
+      body: JSON.stringify({model:MODEL, max_tokens:300, system:sys(), messages:msgs()})
     });
     const d = await r.json();
     if(d.error) throw new Error(d.error.message);
@@ -224,10 +272,10 @@ async function ask(q){
   const key = localStorage.getItem("oto_key");
   if(!key){ setState("idle"); say("Toque na engrenagem e cole a sua chave da API."); return; }
   hist.push({role:"user", content:q});
-  while(hist.length > 12) hist.splice(0,2);
+  while(hist.length > 40) hist.splice(0,2);
   try{
-    const a = await callModel(key);
-    hist.push({role:"assistant", content:a});
+    const a = runActions(await callModel(key));
+    hist.push({role:"assistant", content:a}); persist();
     speak(a);
   }catch(err){
     hist.pop(); setState("idle"); say("Erro: " + err.message);
@@ -314,7 +362,11 @@ async function speak(a){
       }
     }catch(e){}
   }
-  if(speakId === my) setState("idle");
+  if(speakId === my){
+    setState("idle");
+    if(pendingUrl){ const u = pendingUrl; pendingUrl = null; openUrl(u); }
+    else if(handsfree) setTimeout(() => { if(state==="idle" && handsfree) native ? listenNative() : listen(); }, 700);
+  }
 }
 
 function toggleTalk(){
@@ -323,6 +375,23 @@ function toggleTalk(){
   else if(state==="idle"){ native ? listenNative() : listen(); }
 }
 cv.addEventListener("click", toggleTalk);
+
+/* ---------- Conversa e mãos livres ---------- */
+const hp = document.getElementById("hp"), logEl = document.getElementById("log"), hf = document.getElementById("hf");
+function renderLog(){
+  logEl.innerHTML = "";
+  const items = hist.length ? hist : [{role:"assistant", content:"Ainda não conversamos. Toque na tela e fale comigo."}];
+  items.forEach(m => { const d = document.createElement("div"); d.className = "m " + (m.role === "user" ? "u" : "o"); d.textContent = m.content; logEl.appendChild(d); });
+  logEl.scrollTop = logEl.scrollHeight;
+}
+document.getElementById("menu").onclick = () => { hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
+document.getElementById("hpx").onclick = () => hp.classList.remove("show");
+hf.onchange = () => {
+  handsfree = hf.checked; empties = 0;
+  try{ localStorage.setItem("oto_hf", handsfree ? "1" : "0"); }catch(e){}
+  if(handsfree){ hp.classList.remove("show"); if(state === "idle") setTimeout(() => native ? listenNative() : listen(), 300); }
+};
+document.getElementById("clr").onclick = () => { hist = []; facts = []; persist(); renderLog(); say("Memória e histórico apagados."); };
 
 /* ---------- Configurações ---------- */
 const box = document.getElementById("box"), keyIn = document.getElementById("key");
