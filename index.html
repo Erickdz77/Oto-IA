@@ -8,11 +8,9 @@
 <style>
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
   canvas{position:fixed;inset:0;width:100%;height:100%}
-  #name{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:0;right:0;text-align:center;font-size:20px;font-weight:300;letter-spacing:.35em;color:#9fb3c8}
+  #name{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:0;right:0;text-align:center;font-size:20px;font-weight:300;letter-spacing:.35em;color:#9fb3c8;pointer-events:none}
   #cfg{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:44px;height:44px;background:none;border:0;color:#6b7c8f;font-size:24px}
-  #txt{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 140px);padding:0 28px;text-align:center;font-size:17px;line-height:1.45;color:#cfd8e3;max-height:26vh;overflow-y:auto}
-  #btn{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 40px);transform:translateX(-50%);width:76px;height:76px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.06);color:#fff;font-size:30px;transition:background .2s,box-shadow .2s}
-  #btn.on{background:rgba(120,190,255,.25);box-shadow:0 0 28px rgba(120,190,255,.6)}
+  #txt{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:0 28px;text-align:center;font-size:17px;line-height:1.45;color:#cfd8e3;max-height:26vh;overflow-y:auto;pointer-events:none}
   #box{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
   #box.show{display:flex}
   #box div{width:100%;max-width:420px}
@@ -22,15 +20,13 @@
   #box button{padding:12px 20px;border-radius:10px;border:0;font-size:16px;margin-right:8px}
   #save{background:#fff;color:#000}
   #close{background:#1a2430;color:#cfd8e3}
-  @media (prefers-reduced-motion:reduce){#btn{transition:none}}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="name">OTO</div>
 <button id="cfg" aria-label="Configurações">⚙</button>
-<div id="txt">Toque no microfone e fale comigo.</div>
-<button id="btn" aria-label="Falar com o Oto">🎤</button>
+<div id="txt">Toque na tela e fale comigo.</div>
 
 <div id="box">
   <div>
@@ -45,7 +41,7 @@
 window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]; // se o primeiro estiver lotado, tenta o segundo
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
-const SYS = "Você é o Oto, um assistente virtual pessoal. Responda sempre em português do Brasil, de forma natural, simpática e curta (no máximo 3 frases), como numa conversa falada. Não use markdown, listas, emojis nem símbolos, porque sua resposta será lida em voz alta.";
+const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo, atencioso e caloroso: tom suave e natural, frases curtas, no máximo 3 frases. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta.";
 
 /* ---------- Esfera ---------- */
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
@@ -82,13 +78,13 @@ function dot(x,y,z,s,a){
   ctx.fill();
 }
 
-let t = 0, state = "idle", en = .15;
+let t = 0, state = "idle", en = .15, barAmp = .08;
 const target = {idle:.15, listening:.55, thinking:.85, speaking:1};
 
 function frame(){
   t += .016;
   en += (target[state]-en)*.05;
-  const pulse = 1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3));
+  const pulse = (1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1));
   ctx.clearRect(0,0,W,H);
   ctx.fillStyle = state==="listening" ? "#bfe3ff" : "#fff";
 
@@ -109,18 +105,31 @@ function frame(){
       dot(x2*R, (y2 + g.oy)*R, z1*R, 1, .8);
     }
   }
+  // três barras de pontos: se mexem enquanto você fala
+  const ta = state==="listening" ? 1 : state==="thinking" ? .45 : state==="speaking" ? .3 : .08;
+  barAmp += (ta - barAmp)*.12;
+  const bx = W/2, by = H - 86;
+  ctx.fillStyle = state==="listening" ? "#bfe3ff" : "#fff";
+  for(let c=-1;c<=1;c++){
+    const w = .5 + .5*Math.sin(t*(state==="listening" ? 7 : 2.5) + c*1.7 + c*c*.8);
+    const rows = 1 + Math.round(w*barAmp*5);
+    for(let k=-rows;k<=rows;k++){
+      ctx.globalAlpha = .95 - Math.abs(k)*.08;
+      ctx.beginPath(); ctx.arc(bx + c*30, by + k*8, 1.9, 0, 6.2832); ctx.fill();
+    }
+  }
   ctx.globalAlpha = 1;
   requestAnimationFrame(frame);
 }
 frame();
 
 /* ---------- Voz ---------- */
-const txt = document.getElementById("txt"), btn = document.getElementById("btn");
+const txt = document.getElementById("txt");
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec = null, hist = [];
 
 function say(m){ txt.textContent = m; }
-function setState(s){ state = s; btn.classList.toggle("on", s==="listening"); }
+function setState(s){ state = s; }
 
 /* No APK (Capacitor) o WebView não tem reconhecimento de voz, então usa o plugin nativo */
 const Cap = window.Capacitor;
@@ -142,7 +151,7 @@ async function listenNative(){
     const r = await NativeSR.start({language:"pt-BR", maxResults:1, partialResults:false, popup:false});
     const s = r && r.matches && r.matches[0];
     if(s){ say(s); setState("thinking"); ask(s); }
-    else { setState("idle"); say("Não ouvi nada. Toque no microfone e tente de novo."); }
+    else { setState("idle"); say("Não ouvi nada. Toque na tela e tente de novo."); }
   }catch(e){ setState("idle"); say("Erro no microfone: " + (e.message || e)); }
 }
 
@@ -156,7 +165,7 @@ function listen(){
     if(e.results[e.results.length-1].isFinal){ rec.onend = null; setState("thinking"); ask(s); }
   };
   rec.onerror = e => { setState("idle"); say(e.error==="not-allowed" ? "Permita o uso do microfone no navegador." : "Não consegui ouvir (" + e.error + "). Tente de novo."); };
-  rec.onend = () => { if(state==="listening"){ setState("idle"); say("Não ouvi nada. Toque no microfone e tente de novo."); } };
+  rec.onend = () => { if(state==="listening"){ setState("idle"); say("Não ouvi nada. Toque na tela e tente de novo."); } };
   setState("listening"); say("Estou ouvindo…");
   rec.start();
 }
@@ -228,11 +237,11 @@ async function speak(a){
   const my = ++speakId;
   try{
     if(native){
-      await TTS.speak({text:a, lang:"pt-BR", rate:1.0, pitch:1.0, volume:1.0});
+      await TTS.speak({text:a, lang:"pt-BR", rate:0.93, pitch:1.0, volume:1.0});
     }else if(window.speechSynthesis){
       await new Promise(res => {
         const u = new SpeechSynthesisUtterance(a);
-        u.lang = "pt-BR"; u.rate = 1.02;
+        u.lang = "pt-BR"; u.rate = 0.95;
         const v = speechSynthesis.getVoices().find(v => v.lang.replace("_","-") === "pt-BR");
         if(v) u.voice = v;
         u.onend = u.onerror = res;
@@ -245,11 +254,12 @@ async function speak(a){
   if(speakId === my) setState("idle");
 }
 
-btn.onclick = () => {
+function toggleTalk(){
   if(state==="listening"){ native ? NativeSR.stop() : (rec && rec.stop()); }
   else if(state==="speaking"){ stopTalking(); setState("idle"); }
   else if(state==="idle"){ native ? listenNative() : listen(); }
-};
+}
+cv.addEventListener("click", toggleTalk);
 
 /* ---------- Configurações ---------- */
 const box = document.getElementById("box"), keyIn = document.getElementById("key");
@@ -258,7 +268,7 @@ document.getElementById("close").onclick = () => box.classList.remove("show");
 document.getElementById("save").onclick = () => {
   try{ localStorage.setItem("oto_key", keyIn.value.trim()); }catch(e){ say("Não consegui salvar a chave neste navegador."); }
   box.classList.remove("show");
-  say("Chave salva. Toque no microfone e fale comigo.");
+  say("Chave salva. Toque na tela e fale comigo.");
 };
 </script>
 </body>
