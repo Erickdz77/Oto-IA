@@ -124,8 +124,8 @@ function setState(s){ state = s; btn.classList.toggle("on", s==="listening"); }
 /* No APK (Capacitor) o WebView não tem reconhecimento de voz, então usa o plugin nativo */
 const Cap = window.Capacitor;
 const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
-const NativeSR = native ? Cap.registerPlugin("SpeechRecognition") : null;
-const TTS = native ? Cap.registerPlugin("TextToSpeech") : null;
+const NativeSR = native ? (Cap.Plugins && Cap.Plugins.SpeechRecognition) : null;
+const TTS = native ? (Cap.Plugins && Cap.Plugins.TextToSpeech) : null;
 let speakId = 0;
 function stopTalking(){
   speakId++;
