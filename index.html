@@ -32,6 +32,7 @@
   #hp button{padding:10px 16px;border-radius:10px;border:0;background:#1a2430;color:#cfd8e3;font-size:15px}
   #hp .danger{background:#2a1517;color:#ffb4ab}
   #hf{width:22px;height:22px}
+  #vz{background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:10px;font-size:15px}
   @keyframes fi{from{opacity:0}to{opacity:1}}
   #name,#txt{animation:fi 2s ease both}
 </style>
@@ -46,6 +47,7 @@
 <div id="hp">
   <h2>OTO · CONVERSA</h2>
   <div id="log"></div>
+  <div class="row"><span>Voz do Oto</span><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
   <div class="row"><span>Modo mãos livres</span><input type="checkbox" id="hf"></div>
   <div class="row"><button id="clr" class="danger">Apagar memória e histórico</button><button id="hpx">Fechar</button></div>
 </div>
@@ -67,7 +69,7 @@ let hist = []; try{ hist = JSON.parse(localStorage.getItem("oto_hist") || "[]");
 let facts = []; try{ facts = JSON.parse(localStorage.getItem("oto_facts") || "[]"); }catch(e){}
 let handsfree = false, empties = 0, pendingUrl = null; try{ handsfree = localStorage.getItem("oto_hf") === "1"; }catch(e){}
 function persist(){ try{ localStorage.setItem("oto_hist", JSON.stringify(hist)); localStorage.setItem("oto_facts", JSON.stringify(facts)); }catch(e){} }
-function sys(){ return SYS + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
+function sys(){ return SYS + (genero === "m" ? " Refira-se a si mesmo no masculino (por exemplo: estou pronto)." : " Refira-se a si mesma no feminino (por exemplo: estou pronta).") + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
 function msgs(){ let c = hist.slice(-12); if(c.length && c[0].role !== "user") c = c.slice(1); return c; }
 const APPS = {whatsapp:"https://wa.me/", youtube:"https://www.youtube.com", instagram:"https://www.instagram.com", spotify:"https://open.spotify.com", tiktok:"https://www.tiktok.com", maps:"https://www.google.com/maps", telegram:"https://t.me", netflix:"https://www.netflix.com", gmail:"https://mail.google.com"};
 function runActions(t){
@@ -283,7 +285,9 @@ async function ask(q){
 }
 
 /* ---------- Voz natural (Gemini TTS, usa a mesma chave grátis) ---------- */
-const VOICE = "Sulafat"; // outras: "Achernar" (suave), "Vindemiatrix" (gentil), "Achird" (amigável), "Aoede" (leve)
+let genero = "f"; try{ genero = localStorage.getItem("oto_voz") || "f"; }catch(e){}
+const VOZES = {f:"Sulafat", m:"Achird"}; // outras femininas: Achernar, Vindemiatrix, Aoede | masculinas: Algieba, Puck, Orus
+function voz(){ return VOZES[genero]; }
 const STYLE = "Warm, calm and gentle. Speak natural Brazilian Portuguese like a close, caring friend, with soft natural pauses.";
 const TTS_MODELS = [{model:"gemini-3.8-flash-tts", novo:true}, {model:"gemini-2.5-flash-preview-tts", novo:false}];
 
@@ -302,7 +306,7 @@ async function geminiVoice(text, key){
   for(const g of TTS_MODELS){
     try{
       const part = g.novo ? {text:text, speechMetadata:{style:STYLE}} : {text:"Diga de forma calma, suave e acolhedora: " + text};
-      const speechConfig = g.novo ? {voiceConfig:{voice:VOICE}} : {voiceConfig:{prebuiltVoiceConfig:{voiceName:VOICE}}};
+      const speechConfig = g.novo ? {voiceConfig:{voice:voz()}} : {voiceConfig:{prebuiltVoiceConfig:{voiceName:voz()}}};
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + g.model + ":generateContent", {
         method:"POST",
         headers:{"content-type":"application/json", "x-goog-api-key":key},
@@ -384,7 +388,9 @@ function renderLog(){
   items.forEach(m => { const d = document.createElement("div"); d.className = "m " + (m.role === "user" ? "u" : "o"); d.textContent = m.content; logEl.appendChild(d); });
   logEl.scrollTop = logEl.scrollHeight;
 }
-document.getElementById("menu").onclick = () => { hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
+const vz = document.getElementById("vz");
+vz.onchange = () => { genero = vz.value; try{ localStorage.setItem("oto_voz", genero); }catch(e){} stopTalking(); hp.classList.remove("show"); speak("Oi, eu sou o Oto. Essa é a minha voz."); };
+document.getElementById("menu").onclick = () => { vz.value = genero; hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
 document.getElementById("hpx").onclick = () => hp.classList.remove("show");
 hf.onchange = () => {
   handsfree = hf.checked; empties = 0;
