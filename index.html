@@ -42,6 +42,7 @@
 </div>
 
 <script>
+window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
 const SYS = "Você é o Oto, um assistente virtual pessoal. Responda sempre em português do Brasil, de forma natural, simpática e curta (no máximo 3 frases), como numa conversa falada. Não use markdown, listas, emojis nem símbolos, porque sua resposta será lida em voz alta.";
 
@@ -124,10 +125,16 @@ function setState(s){ state = s; btn.classList.toggle("on", s==="listening"); }
 const Cap = window.Capacitor;
 const native = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
 const NativeSR = native ? Cap.registerPlugin("SpeechRecognition") : null;
+const TTS = native ? Cap.registerPlugin("TextToSpeech") : null;
+let speakId = 0;
+function stopTalking(){
+  speakId++;
+  try{ if(native) TTS.stop(); else if(window.speechSynthesis) speechSynthesis.cancel(); }catch(e){}
+}
 
 async function listenNative(){
   try{
-    speechSynthesis.cancel();
+    stopTalking();
     const p = await NativeSR.requestPermissions();
     if(p.speechRecognition !== "granted"){ say("Permita o microfone nas configurações do Android."); return; }
     setState("listening"); say("Estou ouvindo…");
@@ -140,7 +147,7 @@ async function listenNative(){
 
 function listen(){
   if(!SR){ say("Este navegador não reconhece voz. Abra no Chrome."); return; }
-  speechSynthesis.cancel();
+  stopTalking();
   rec = new SR(); rec.lang = "pt-BR"; rec.interimResults = true; rec.continuous = false;
   rec.onresult = e => {
     let s = ""; for(const r of e.results) s += r[0].transcript;
@@ -179,22 +186,31 @@ async function ask(q){
   }
 }
 
-function speak(a){
-  say(a);
-  const u = new SpeechSynthesisUtterance(a);
-  u.lang = "pt-BR"; u.rate = 1.02;
-  const v = speechSynthesis.getVoices().find(v => v.lang.replace("_","-") === "pt-BR");
-  if(v) u.voice = v;
-  u.onstart = () => setState("speaking");
-  u.onend = u.onerror = () => setState("idle");
-  setState("speaking");
-  speechSynthesis.speak(u);
+async function speak(a){
+  say(a); setState("speaking");
+  const my = ++speakId;
+  try{
+    if(native){
+      await TTS.speak({text:a, lang:"pt-BR", rate:1.0, pitch:1.0, volume:1.0});
+    }else if(window.speechSynthesis){
+      await new Promise(res => {
+        const u = new SpeechSynthesisUtterance(a);
+        u.lang = "pt-BR"; u.rate = 1.02;
+        const v = speechSynthesis.getVoices().find(v => v.lang.replace("_","-") === "pt-BR");
+        if(v) u.voice = v;
+        u.onend = u.onerror = res;
+        speechSynthesis.speak(u);
+      });
+    }else{
+      await new Promise(res => setTimeout(res, Math.min(8000, a.length*60)));
+    }
+  }catch(e){}
+  if(speakId === my) setState("idle");
 }
-speechSynthesis.onvoiceschanged = () => {};
 
 btn.onclick = () => {
   if(state==="listening"){ native ? NativeSR.stop() : (rec && rec.stop()); }
-  else if(state==="speaking"){ speechSynthesis.cancel(); setState("idle"); }
+  else if(state==="speaking"){ stopTalking(); setState("idle"); }
   else if(state==="idle"){ native ? listenNative() : listen(); }
 };
 
