@@ -109,6 +109,7 @@ jobs:
                 getContext().getSharedPreferences("oto", Context.MODE_PRIVATE).edit()
                     .putString("key", call.getString("key", ""))
                     .putString("facts", call.getString("facts", ""))
+                    .putString("voz", call.getString("voz", "Sulafat"))
                     .apply();
                 Intent i = new Intent(getContext(), OtoService.class);
                 if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
@@ -142,6 +143,7 @@ jobs:
           import android.graphics.Color;
           import android.graphics.PixelFormat;
           import android.graphics.drawable.GradientDrawable;
+          import android.media.MediaPlayer;
           import android.os.Build;
           import android.os.Bundle;
           import android.os.Handler;
@@ -184,6 +186,7 @@ jobs:
             final ArrayList<JSONObject> hist = new ArrayList<>();
             SpeechRecognizer sr;
             TextToSpeech tts;
+            MediaPlayer mp;
             boolean ttsOk = false, appVisible = true, busy = false, speaking = false, commandMode = false, attached = false;
             long cmdUntil = 0;
             int started = 1;
@@ -235,7 +238,10 @@ jobs:
             }
 
             @Override
-            public int onStartCommand(Intent i, int f, int id) { return START_NOT_STICKY; }
+            public int onStartCommand(Intent i, int f, int id) {
+              if (i != null && "STOP".equals(i.getAction())) { stopSelf(); return START_NOT_STICKY; }
+              return START_NOT_STICKY;
+            }
 
             @Override
             public void onDestroy() {
@@ -244,6 +250,7 @@ jobs:
               stopListen();
               try { if (cb != null) getApplication().unregisterActivityLifecycleCallbacks(cb); } catch (Exception e) {}
               try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception e) {}
+              try { if (mp != null) mp.release(); } catch (Exception e) {}
               try { if (attached) wm.removeView(pill); } catch (Exception e) {}
               super.onDestroy();
             }
@@ -256,9 +263,13 @@ jobs:
               Intent open = new Intent(this, MainActivity.class);
               open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
               PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
+              Intent st = new Intent(this, OtoService.class);
+              st.setAction("STOP");
+              PendingIntent ps = PendingIntent.getService(this, 1, st, PendingIntent.FLAG_IMMUTABLE);
               Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "oto") : new Notification.Builder(this);
               b.setContentTitle("Oto IA").setContentText("Diga: Olá Oto. Toque para abrir.")
-                  .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentIntent(pi).setOngoing(true);
+                  .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentIntent(pi).setOngoing(true)
+                  .addAction(android.R.drawable.ic_delete, "Parar", ps);
               return b.build();
             }
 
@@ -403,7 +414,9 @@ jobs:
                   try { out = gemini(q); }
                   catch (Exception e) {
                     if (!hist.isEmpty() && "user".equals(hist.get(hist.size() - 1).optString("role"))) hist.remove(hist.size() - 1);
-                    out = "Não consegui responder agora. " + e.getMessage();
+                    String m = String.valueOf(e.getMessage());
+                    if (m.toLowerCase().contains("quota")) m = "O limite grátis do Gemini acabou por agora. Tente mais tarde.";
+                    out = "Não consegui responder agora. " + m;
                   }
                   final String fin = out;
                   h.post(new Runnable() { public void run() { deliver(fin); } });
@@ -430,11 +443,96 @@ jobs:
               speak(text);
             }
 
-            void speak(String t) {
+            void speak(final String t) {
               speaking = true;
               stopListen();
+              SharedPreferences sp = getSharedPreferences("oto", MODE_PRIVATE);
+              final String key = sp.getString("key", ""), voz = sp.getString("voz", "Sulafat");
+              if (key.isEmpty() || key.startsWith("sk-ant")) { speakLocal(t); return; }
+              new Thread(new Runnable() {
+                public void run() {
+                  final byte[] wav = geminiTts(t, key, voz);
+                  h.post(new Runnable() {
+                    public void run() {
+                      if (!running) return;
+                      if (wav == null || !playWav(wav)) speakLocal(t);
+                    }
+                  });
+                }
+              }).start();
+            }
+
+            void speakLocal(String t) {
               if (!ttsOk) { endSpeak(); return; }
               tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "oto");
+            }
+
+            boolean playWav(byte[] wav) {
+              try {
+                java.io.File f = new java.io.File(getCacheDir(), "oto.wav");
+                java.io.FileOutputStream o = new java.io.FileOutputStream(f);
+                o.write(wav);
+                o.close();
+                if (mp != null) { try { mp.release(); } catch (Exception e) {} }
+                mp = new MediaPlayer();
+                mp.setDataSource(f.getAbsolutePath());
+                mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() { public void onCompletion(MediaPlayer m) { endSpeak(); } });
+                mp.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer m, int w, int x) { endSpeak(); return true; } });
+                mp.prepare();
+                mp.start();
+                return true;
+              } catch (Exception e) {
+                return false;
+              }
+            }
+
+            byte[] geminiTts(String text, String key, String voz) {
+              String style = "Warm, calm and gentle. Speak natural Brazilian Portuguese like a close, caring friend, with soft natural pauses.";
+              String[] models = {"gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"};
+              for (int i = 0; i < models.length; i++) {
+                try {
+                  JSONObject part = i == 0
+                      ? new JSONObject().put("text", text).put("speechMetadata", new JSONObject().put("style", style))
+                      : new JSONObject().put("text", "Diga de forma calma, suave e acolhedora: " + text);
+                  JSONObject vc = i == 0
+                      ? new JSONObject().put("voice", voz)
+                      : new JSONObject().put("prebuiltVoiceConfig", new JSONObject().put("voiceName", voz));
+                  JSONObject body = new JSONObject()
+                      .put("contents", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray().put(part))))
+                      .put("generationConfig", new JSONObject()
+                          .put("responseModalities", new JSONArray().put("AUDIO"))
+                          .put("speechConfig", new JSONObject().put("voiceConfig", vc)));
+                  HttpURLConnection c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent").openConnection();
+                  c.setRequestMethod("POST");
+                  c.setRequestProperty("Content-Type", "application/json");
+                  c.setRequestProperty("x-goog-api-key", key);
+                  c.setConnectTimeout(15000);
+                  c.setReadTimeout(40000);
+                  c.setDoOutput(true);
+                  c.getOutputStream().write(body.toString().getBytes("UTF-8"));
+                  InputStream is = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
+                  JSONObject d = new JSONObject(read(is));
+                  if (d.has("error")) continue;
+                  JSONArray parts = d.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+                  for (int k = 0; k < parts.length(); k++) {
+                    JSONObject p = parts.getJSONObject(k);
+                    if (!p.has("inlineData")) continue;
+                    byte[] b = android.util.Base64.decode(p.getJSONObject("inlineData").getString("data"), android.util.Base64.DEFAULT);
+                    if (b.length > 4 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') return b;
+                    return pcmToWav(b, 24000);
+                  }
+                } catch (Exception e) {
+                }
+              }
+              return null;
+            }
+
+            byte[] pcmToWav(byte[] pcm, int rate) {
+              java.nio.ByteBuffer bb = java.nio.ByteBuffer.allocate(44 + pcm.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+              bb.put("RIFF".getBytes()).putInt(36 + pcm.length).put("WAVE".getBytes()).put("fmt ".getBytes());
+              bb.putInt(16).putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16);
+              bb.put("data".getBytes()).putInt(pcm.length).put(pcm);
+              return bb.array();
             }
 
             void endSpeak() {
@@ -450,7 +548,7 @@ jobs:
               while (!hist.isEmpty() && !"user".equals(hist.get(0).optString("role"))) hist.remove(0);
               String sys = SYS + " Agora são " + new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("pt", "BR")).format(new Date()) + "."
                   + (facts.isEmpty() ? "" : " O que você sabe sobre a pessoa: " + facts + ".");
-              String[] models = {"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest"};
+              String[] models = {"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-flash-lite-latest"};
               Exception last = new Exception("sem resposta");
               for (int i = 0; i < models.length; i++) {
                 try {
