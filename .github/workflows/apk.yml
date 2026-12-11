@@ -29,10 +29,501 @@ jobs:
         run: |
           mkdir -p assets && cp icon.png assets/icon.png
           npx -y @capacitor/assets generate --android --iconBackgroundColor '#000000' --iconBackgroundColorDark '#000000'
+      - name: Segundo plano (codigo nativo)
+        id: nat
+        continue-on-error: true
+        run: |
+          D=android/app/src/main/java/com/oto/assistente
+          M=android/app/src/main/AndroidManifest.xml
+          cp $M /tmp/Manifest.orig
+          cp $D/MainActivity.java /tmp/MainActivity.orig
+          cat > $D/MainActivity.java <<'JAVA_EOF'
+          package com.oto.assistente;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              registerPlugin(OtoBgPlugin.class);
+              super.onCreate(savedInstanceState);
+            }
+          }
+          JAVA_EOF
+          cat > $D/OtoBgPlugin.java <<'JAVA_EOF'
+          package com.oto.assistente;
+
+          import android.Manifest;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.net.Uri;
+          import android.os.Build;
+          import android.provider.Settings;
+          import androidx.core.app.ActivityCompat;
+          import androidx.core.content.ContextCompat;
+          import com.getcapacitor.JSObject;
+          import com.getcapacitor.Plugin;
+          import com.getcapacitor.PluginCall;
+          import com.getcapacitor.PluginMethod;
+          import com.getcapacitor.annotation.CapacitorPlugin;
+
+          @CapacitorPlugin(name = "OtoBg")
+          public class OtoBgPlugin extends Plugin {
+
+            @PluginMethod
+            public void status(PluginCall call) {
+              JSObject r = new JSObject();
+              r.put("overlay", Settings.canDrawOverlays(getContext()));
+              r.put("running", OtoService.running);
+              call.resolve(r);
+            }
+
+            @PluginMethod
+            public void requestOverlay(PluginCall call) {
+              if (!Settings.canDrawOverlays(getContext())) {
+                Intent i = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getContext().getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+              }
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void requestNotif(PluginCall call) {
+              String[] perms = Build.VERSION.SDK_INT >= 33
+                  ? new String[]{Manifest.permission.POST_NOTIFICATIONS, Manifest.permission.RECORD_AUDIO}
+                  : new String[]{Manifest.permission.RECORD_AUDIO};
+              ActivityCompat.requestPermissions(getActivity(), perms, 77);
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void start(PluginCall call) {
+              if (ContextCompat.checkSelfPermission(getContext(), Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                call.reject("Permita o microfone e tente de novo.");
+                return;
+              }
+              try {
+                getContext().getSharedPreferences("oto", Context.MODE_PRIVATE).edit()
+                    .putString("key", call.getString("key", ""))
+                    .putString("facts", call.getString("facts", ""))
+                    .apply();
+                Intent i = new Intent(getContext(), OtoService.class);
+                if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
+                else getContext().startService(i);
+                call.resolve();
+              } catch (Exception e) {
+                call.reject("Não consegui iniciar: " + e.getMessage());
+              }
+            }
+
+            @PluginMethod
+            public void stop(PluginCall call) {
+              getContext().stopService(new Intent(getContext(), OtoService.class));
+              call.resolve();
+            }
+          }
+          JAVA_EOF
+          cat > $D/OtoService.java <<'JAVA_EOF'
+          package com.oto.assistente;
+
+          import android.app.Activity;
+          import android.app.Application;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.app.Service;
+          import android.content.Intent;
+          import android.content.SharedPreferences;
+          import android.content.pm.ServiceInfo;
+          import android.graphics.Color;
+          import android.graphics.PixelFormat;
+          import android.graphics.drawable.GradientDrawable;
+          import android.os.Build;
+          import android.os.Bundle;
+          import android.os.Handler;
+          import android.os.IBinder;
+          import android.os.Looper;
+          import android.provider.Settings;
+          import android.speech.RecognitionListener;
+          import android.speech.RecognizerIntent;
+          import android.speech.SpeechRecognizer;
+          import android.speech.tts.TextToSpeech;
+          import android.speech.tts.UtteranceProgressListener;
+          import android.view.Gravity;
+          import android.view.View;
+          import android.view.WindowManager;
+          import android.view.animation.OvershootInterpolator;
+          import android.widget.LinearLayout;
+          import android.widget.TextView;
+          import java.io.BufferedReader;
+          import java.io.InputStream;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.text.SimpleDateFormat;
+          import java.util.ArrayList;
+          import java.util.Date;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.regex.Matcher;
+          import java.util.regex.Pattern;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+
+          public class OtoService extends Service implements RecognitionListener {
+            static boolean running = false;
+            static final String SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo e caloroso, com frases curtas e completas, no máximo 4 frases, sem markdown, listas nem emojis, porque sua resposta será lida em voz alta. Para informações atuais ou verificáveis (clima, notícias, preços, placares, datas), use a pesquisa do Google e confira antes de responder; se não tiver certeza, diga. Para clima use a cidade da pessoa; se não souber, pergunte. Quando houver um dado principal (temperatura, placar, horário ou preço), termine com [[CARTAO:dado principal|detalhe curto]].";
+            static final Pattern WAKE = Pattern.compile("(?iu)\\b(ol[aá]|oi|ei)[\\s,!.]*(o{1,2}t{1,2}o|auto)\\b[\\s,!.]*");
+            static final Pattern TAG = Pattern.compile("\\[\\[(ABRIR|LEMBRAR|CARTAO):([^\\]]*)\\]\\]");
+
+            final Handler h = new Handler(Looper.getMainLooper());
+            final ArrayList<JSONObject> hist = new ArrayList<>();
+            SpeechRecognizer sr;
+            TextToSpeech tts;
+            boolean ttsOk = false, appVisible = true, busy = false, speaking = false, commandMode = false, attached = false;
+            long cmdUntil = 0;
+            int started = 1;
+            WindowManager wm;
+            LinearLayout pill;
+            TextView t1, t2;
+            Application.ActivityLifecycleCallbacks cb;
+            final Runnable hideRun = new Runnable() { public void run() { hidePill(); } };
+
+            int dp(int v) { return (int) (v * getResources().getDisplayMetrics().density); }
+
+            @Override public IBinder onBind(Intent i) { return null; }
+
+            @Override
+            public void onCreate() {
+              super.onCreate();
+              running = true;
+              try {
+                if (Build.VERSION.SDK_INT >= 29) startForeground(1, notif(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+                else startForeground(1, notif());
+              } catch (Exception e) {
+                stopSelf();
+                return;
+              }
+              tts = new TextToSpeech(this, new TextToSpeech.OnInitListener() {
+                public void onInit(int st) {
+                  if (st != TextToSpeech.SUCCESS) return;
+                  tts.setLanguage(new Locale("pt", "BR"));
+                  tts.setSpeechRate(0.95f);
+                  tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                    public void onStart(String id) {}
+                    public void onDone(String id) { endSpeak(); }
+                    public void onError(String id) { endSpeak(); }
+                  });
+                  ttsOk = true;
+                }
+              });
+              buildPill();
+              cb = new Application.ActivityLifecycleCallbacks() {
+                public void onActivityStarted(Activity a) { started++; appVisible = true; h.post(new Runnable() { public void run() { refresh(); } }); }
+                public void onActivityStopped(Activity a) { started--; appVisible = started > 0; h.post(new Runnable() { public void run() { refresh(); } }); }
+                public void onActivityCreated(Activity a, Bundle b) {}
+                public void onActivityResumed(Activity a) {}
+                public void onActivityPaused(Activity a) {}
+                public void onActivitySaveInstanceState(Activity a, Bundle b) {}
+                public void onActivityDestroyed(Activity a) {}
+              };
+              getApplication().registerActivityLifecycleCallbacks(cb);
+            }
+
+            @Override
+            public int onStartCommand(Intent i, int f, int id) { return START_NOT_STICKY; }
+
+            @Override
+            public void onDestroy() {
+              running = false;
+              h.removeCallbacksAndMessages(null);
+              stopListen();
+              try { if (cb != null) getApplication().unregisterActivityLifecycleCallbacks(cb); } catch (Exception e) {}
+              try { if (tts != null) { tts.stop(); tts.shutdown(); } } catch (Exception e) {}
+              try { if (attached) wm.removeView(pill); } catch (Exception e) {}
+              super.onDestroy();
+            }
+
+            Notification notif() {
+              if (Build.VERSION.SDK_INT >= 26) {
+                NotificationChannel c = new NotificationChannel("oto", "Oto em segundo plano", NotificationManager.IMPORTANCE_LOW);
+                ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);
+              }
+              Intent open = new Intent(this, MainActivity.class);
+              open.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+              PendingIntent pi = PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE);
+              Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "oto") : new Notification.Builder(this);
+              b.setContentTitle("Oto IA").setContentText("Diga: Olá Oto. Toque para abrir.")
+                  .setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentIntent(pi).setOngoing(true);
+              return b.build();
+            }
+
+            void buildPill() {
+              wm = (WindowManager) getSystemService(WINDOW_SERVICE);
+              pill = new LinearLayout(this);
+              pill.setOrientation(LinearLayout.VERTICAL);
+              pill.setGravity(Gravity.CENTER_HORIZONTAL);
+              pill.setPadding(dp(20), dp(10), dp(20), dp(12));
+              GradientDrawable g = new GradientDrawable();
+              g.setColor(Color.BLACK);
+              g.setCornerRadius(dp(28));
+              g.setStroke(dp(1), 0xFF243140);
+              pill.setBackground(g);
+              t1 = new TextView(this);
+              t1.setTextColor(Color.WHITE);
+              t1.setTextSize(20);
+              t1.setGravity(Gravity.CENTER);
+              t1.setMaxWidth(dp(300));
+              t2 = new TextView(this);
+              t2.setTextColor(0xFF9FB3C8);
+              t2.setTextSize(13);
+              t2.setGravity(Gravity.CENTER);
+              t2.setMaxWidth(dp(300));
+              pill.addView(t1);
+              pill.addView(t2);
+              pill.setAlpha(0f);
+              pill.setScaleX(0.5f);
+              pill.setScaleY(0.5f);
+              pill.setVisibility(View.GONE);
+              pill.setOnClickListener(new View.OnClickListener() { public void onClick(View v) { hidePill(); } });
+            }
+
+            void attach() {
+              if (attached || !Settings.canDrawOverlays(this)) return;
+              int type = Build.VERSION.SDK_INT >= 26 ? WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
+              WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                  WindowManager.LayoutParams.WRAP_CONTENT, WindowManager.LayoutParams.WRAP_CONTENT, type,
+                  WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                  PixelFormat.TRANSLUCENT);
+              lp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+              lp.y = dp(8);
+              try { wm.addView(pill, lp); attached = true; } catch (Exception e) { attached = false; }
+            }
+
+            void show(final String a, final String b, final long ms) {
+              h.post(new Runnable() {
+                public void run() {
+                  attach();
+                  if (!attached) return;
+                  t1.setText(a);
+                  t2.setText(b == null ? "" : b);
+                  t2.setVisibility(b == null || b.isEmpty() ? View.GONE : View.VISIBLE);
+                  pill.setVisibility(View.VISIBLE);
+                  pill.setPivotY(0f);
+                  pill.animate().cancel();
+                  pill.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(450).setInterpolator(new OvershootInterpolator(1.6f)).start();
+                  h.removeCallbacks(hideRun);
+                  if (ms > 0) h.postDelayed(hideRun, ms);
+                }
+              });
+            }
+
+            void hidePill() {
+              if (!attached) return;
+              pill.animate().cancel();
+              pill.animate().alpha(0f).scaleX(0.5f).scaleY(0.5f).setDuration(250).withEndAction(new Runnable() {
+                public void run() { pill.setVisibility(View.GONE); }
+              }).start();
+            }
+
+            /* ---------- escuta ---------- */
+            void refresh() {
+              if (!running) return;
+              if (commandMode && System.currentTimeMillis() > cmdUntil) commandMode = false;
+              if (!appVisible && !busy && !speaking) startListen(); else stopListen();
+            }
+
+            void startListen() {
+              if (sr != null) return;
+              if (!SpeechRecognizer.isRecognitionAvailable(this)) { show("Sem reconhecimento de voz", "Instale ou ative o app Google", 6000); return; }
+              sr = SpeechRecognizer.createSpeechRecognizer(this);
+              sr.setRecognitionListener(this);
+              Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+              i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");
+              i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3);
+              try { sr.startListening(i); } catch (Exception e) { stopListen(); }
+            }
+
+            void stopListen() {
+              if (sr == null) return;
+              try { sr.cancel(); sr.destroy(); } catch (Exception e) {}
+              sr = null;
+            }
+
+            void again(long ms) { h.postDelayed(new Runnable() { public void run() { refresh(); } }, ms); }
+
+            @Override public void onError(int e) {
+              stopListen();
+              if (e == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) { show("Sem permissão de microfone", "Abra o Oto e permita", 6000); return; }
+              again(e == SpeechRecognizer.ERROR_RECOGNIZER_BUSY ? 1500 : 300);
+            }
+
+            @Override public void onResults(Bundle b) {
+              ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+              stopListen();
+              if (r == null || r.isEmpty()) { again(300); return; }
+              if (commandMode) { commandMode = false; ask(r.get(0)); return; }
+              for (String s : r) {
+                Matcher m = WAKE.matcher(s);
+                if (m.find()) {
+                  String rest = s.substring(m.end()).trim();
+                  if (rest.length() > 2) { ask(rest); }
+                  else {
+                    commandMode = true;
+                    cmdUntil = System.currentTimeMillis() + 9000;
+                    show("Estou ouvindo…", "Pode falar", 0);
+                    speak("Pois não?");
+                  }
+                  return;
+                }
+              }
+              again(200);
+            }
+
+            @Override public void onReadyForSpeech(Bundle b) {}
+            @Override public void onBeginningOfSpeech() {}
+            @Override public void onRmsChanged(float v) {}
+            @Override public void onBufferReceived(byte[] b) {}
+            @Override public void onEndOfSpeech() {}
+            @Override public void onPartialResults(Bundle b) {}
+            @Override public void onEvent(int t, Bundle b) {}
+
+            /* ---------- resposta ---------- */
+            void ask(final String q) {
+              busy = true;
+              show("Pesquisando…", q, 0);
+              new Thread(new Runnable() {
+                public void run() {
+                  String out;
+                  try { out = gemini(q); }
+                  catch (Exception e) {
+                    if (!hist.isEmpty() && "user".equals(hist.get(hist.size() - 1).optString("role"))) hist.remove(hist.size() - 1);
+                    out = "Não consegui responder agora. " + e.getMessage();
+                  }
+                  final String fin = out;
+                  h.post(new Runnable() { public void run() { deliver(fin); } });
+                }
+              }).start();
+            }
+
+            void deliver(String raw) {
+              String card = null;
+              Matcher m = TAG.matcher(raw);
+              StringBuffer sb = new StringBuffer();
+              while (m.find()) {
+                if ("CARTAO".equals(m.group(1))) card = m.group(2).trim();
+                m.appendReplacement(sb, "");
+              }
+              m.appendTail(sb);
+              String text = sb.toString().trim();
+              if (card != null) {
+                String[] p = card.split("\\|", 2);
+                show(p[0].trim(), p.length > 1 ? p[1].trim() : "", 12000);
+              } else {
+                show("Oto", text.length() > 140 ? text.substring(0, 137) + "…" : text, 12000);
+              }
+              speak(text);
+            }
+
+            void speak(String t) {
+              speaking = true;
+              stopListen();
+              if (!ttsOk) { endSpeak(); return; }
+              tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "oto");
+            }
+
+            void endSpeak() {
+              h.post(new Runnable() { public void run() { speaking = false; busy = false; refresh(); } });
+            }
+
+            String gemini(String q) throws Exception {
+              SharedPreferences sp = getSharedPreferences("oto", MODE_PRIVATE);
+              String key = sp.getString("key", ""), facts = sp.getString("facts", "");
+              if (key.isEmpty() || key.startsWith("sk-ant")) return "Para o segundo plano preciso da chave do Gemini.";
+              hist.add(new JSONObject().put("role", "user").put("parts", new JSONArray().put(new JSONObject().put("text", q))));
+              while (hist.size() > 10) hist.remove(0);
+              while (!hist.isEmpty() && !"user".equals(hist.get(0).optString("role"))) hist.remove(0);
+              String sys = SYS + " Agora são " + new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("pt", "BR")).format(new Date()) + "."
+                  + (facts.isEmpty() ? "" : " O que você sabe sobre a pessoa: " + facts + ".");
+              String[] models = {"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest"};
+              Exception last = new Exception("sem resposta");
+              for (int i = 0; i < models.length; i++) {
+                try {
+                  JSONObject body = new JSONObject()
+                      .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", sys))))
+                      .put("contents", new JSONArray(hist))
+                      .put("generationConfig", new JSONObject().put("maxOutputTokens", 4096));
+                  if (i < 2) body.put("tools", new JSONArray().put(new JSONObject().put("google_search", new JSONObject())));
+                  HttpURLConnection c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/" + models[i] + ":generateContent").openConnection();
+                  c.setRequestMethod("POST");
+                  c.setRequestProperty("Content-Type", "application/json");
+                  c.setRequestProperty("x-goog-api-key", key);
+                  c.setConnectTimeout(15000);
+                  c.setReadTimeout(40000);
+                  c.setDoOutput(true);
+                  c.getOutputStream().write(body.toString().getBytes("UTF-8"));
+                  int code = c.getResponseCode();
+                  InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                  JSONObject d = new JSONObject(read(is));
+                  if (d.has("error")) {
+                    JSONObject er = d.getJSONObject("error");
+                    int ec = er.optInt("code");
+                    Exception ex = new Exception(er.optString("message"));
+                    if (ec == 429 || ec == 500 || ec == 503) { last = ex; Thread.sleep(1200); continue; }
+                    throw ex;
+                  }
+                  JSONArray parts = d.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts");
+                  StringBuilder sb = new StringBuilder();
+                  for (int k = 0; k < parts.length(); k++) sb.append(parts.getJSONObject(k).optString("text", ""));
+                  String text = sb.toString().trim();
+                  if (text.isEmpty()) { last = new Exception("resposta vazia"); continue; }
+                  hist.add(new JSONObject().put("role", "model").put("parts", new JSONArray().put(new JSONObject().put("text", text))));
+                  return text;
+                } catch (java.io.IOException io) {
+                  last = io;
+                  Thread.sleep(800);
+                }
+              }
+              throw last;
+            }
+
+            String read(InputStream is) throws java.io.IOException {
+              if (is == null) return "{}";
+              BufferedReader br = new BufferedReader(new InputStreamReader(is, "UTF-8"));
+              StringBuilder sb = new StringBuilder();
+              String l;
+              while ((l = br.readLine()) != null) sb.append(l).append('\n');
+              return sb.toString();
+            }
+          }
+          JAVA_EOF
+          python3 - <<'PY'
+          p='android/app/src/main/AndroidManifest.xml'
+          s=open(p).read()
+          perms=''.join('<uses-permission android:name="android.permission.%s" />' % x for x in ['SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MICROPHONE','POST_NOTIFICATIONS'])
+          s=s.replace('</application>','<service android:name=".OtoService" android:exported="false" android:foregroundServiceType="microphone" /></application>')
+          s=s.replace('</manifest>', perms + '</manifest>')
+          open(p,'w').write(s)
+          PY
       - name: Compilar
+        id: full
+        continue-on-error: true
         run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - name: Plano B sem segundo plano
+        if: steps.full.outcome != 'success'
+        run: |
+          D=android/app/src/main/java/com/oto/assistente
+          rm -f $D/OtoService.java $D/OtoBgPlugin.java
+          cp /tmp/MainActivity.orig $D/MainActivity.java || true
+          cp /tmp/Manifest.orig android/app/src/main/AndroidManifest.xml || true
+          cd android && ./gradlew assembleDebug
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: oto-apk
-          name: Oto IA (APK mais recente)
+          name: ${{ steps.full.outcome == 'success' && 'Oto IA (APK mais recente)' || 'Oto IA (plano B, sem segundo plano)' }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
