@@ -178,7 +178,11 @@ jobs:
 
           public class OtoService extends Service implements RecognitionListener {
             static boolean running = false;
-            static final String SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo e caloroso, com frases curtas e completas, no máximo 4 frases, sem markdown, listas nem emojis, porque sua resposta será lida em voz alta. Para informações atuais ou verificáveis (clima, notícias, preços, placares, datas), use a pesquisa do Google e confira antes de responder; se não tiver certeza, diga. Para clima use a cidade da pessoa; se não souber, pergunte. Quando houver um dado principal (temperatura, placar, horário ou preço), termine com [[CARTAO:dado principal|detalhe curto]].";
+            static final String P_F = " Sua personalidade é feminina: calma, suave, carinhosa e acolhedora, de fala delicada. Refira-se a si mesma no feminino (por exemplo: estou pronta).";
+            static final String P_M = " Sua personalidade é masculina: séria, firme, objetiva e confiante, de fala grave e direta, de homem experiente e respeitoso. Fale pouco, sem diminutivos, sem exclamações e sem excesso de simpatia; use expressões como certo, entendido, pois não. Refira-se a si mesmo no masculino (por exemplo: estou pronto).";
+            static final java.util.List<String> MALE = java.util.Arrays.asList("Charon", "Orus", "Alnilam", "Algenib", "Achird", "Puck", "Fenrir", "Algieba");
+            boolean isMale() { return MALE.contains(getSharedPreferences("oto", MODE_PRIVATE).getString("voz", "Sulafat")); }
+            static final String SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, com frases curtas e completas, no máximo 4 frases, sem markdown, listas nem emojis, porque sua resposta será lida em voz alta. Para informações atuais ou verificáveis (clima, notícias, preços, placares, datas), use a pesquisa do Google e confira antes de responder; se não tiver certeza, diga. Para clima use a cidade da pessoa; se não souber, pergunte. Quando houver um dado principal (temperatura, placar, horário ou preço), termine com [[CARTAO:dado principal|detalhe curto]].";
             static final Pattern WAKE = Pattern.compile("(?iu)\\b(ol[aá]|oi|ei)[\\s,!.]*(o{1,2}t{1,2}o|auto)\\b[\\s,!.]*");
             static final Pattern TAG = Pattern.compile("\\[\\[(ABRIR|LEMBRAR|CARTAO):([^\\]]*)\\]\\]");
 
@@ -487,13 +491,17 @@ jobs:
             }
 
             byte[] geminiTts(String text, String key, String voz) {
-              String style = "Warm, calm and gentle. Speak natural Brazilian Portuguese like a close, caring friend, with soft natural pauses.";
+              boolean male = MALE.contains(voz);
+              String style = male
+                  ? "Serious, firm and composed. A deep, steady masculine voice with a slow measured pace and a confident, direct tone, rarely smiling. Speak natural Brazilian Portuguese like an experienced, respectful man."
+                  : "Warm, calm and gentle. Speak natural Brazilian Portuguese like a close, caring friend, with soft natural pauses.";
+              String prefix = male ? "Diga com voz grave, séria e firme, de forma direta e sem emoção exagerada: " : "Diga de forma calma, suave e acolhedora: ";
               String[] models = {"gemini-3.8-flash-tts", "gemini-2.5-flash-preview-tts"};
               for (int i = 0; i < models.length; i++) {
                 try {
                   JSONObject part = i == 0
                       ? new JSONObject().put("text", text).put("speechMetadata", new JSONObject().put("style", style))
-                      : new JSONObject().put("text", "Diga de forma calma, suave e acolhedora: " + text);
+                      : new JSONObject().put("text", prefix + text);
                   JSONObject vc = i == 0
                       ? new JSONObject().put("voice", voz)
                       : new JSONObject().put("prebuiltVoiceConfig", new JSONObject().put("voiceName", voz));
@@ -546,7 +554,7 @@ jobs:
               hist.add(new JSONObject().put("role", "user").put("parts", new JSONArray().put(new JSONObject().put("text", q))));
               while (hist.size() > 10) hist.remove(0);
               while (!hist.isEmpty() && !"user".equals(hist.get(0).optString("role"))) hist.remove(0);
-              String sys = SYS + " Agora são " + new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("pt", "BR")).format(new Date()) + "."
+              String sys = SYS + (isMale() ? P_M : P_F) + " Agora são " + new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("pt", "BR")).format(new Date()) + "."
                   + (facts.isEmpty() ? "" : " O que você sabe sobre a pessoa: " + facts + ".");
               String[] models = {"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-flash-lite-latest"};
               Exception last = new Exception("sem resposta");
