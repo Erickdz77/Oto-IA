@@ -33,6 +33,10 @@
   #hp .danger{background:#2a1517;color:#ffb4ab}
   #hf{width:22px;height:22px}
   #vz{background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:10px;font-size:15px}
+  #isl{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:96px;max-height:30px;box-sizing:border-box;overflow:hidden;opacity:0;pointer-events:none;background:#000;border:1px solid #243140;border-radius:26px;padding:6px 18px;text-align:center;z-index:5;transition:width .55s cubic-bezier(.2,1.3,.3,1),max-height .55s cubic-bezier(.2,1.3,.3,1),opacity .25s;box-shadow:0 0 24px rgba(120,190,255,.18)}
+  #isl.open{width:min(calc(100vw - 112px),340px);max-height:110px;opacity:1;pointer-events:auto;padding:12px 18px}
+  #isl b{display:block;font-weight:300;font-size:22px;color:#fff}
+  #isl span{display:block;font-size:13px;color:#9fb3c8;margin-top:2px;line-height:1.35}
   @keyframes fi{from{opacity:0}to{opacity:1}}
   #name,#txt{animation:fi 2s ease both}
 </style>
@@ -41,6 +45,7 @@
 <canvas id="c"></canvas>
 <div id="name">OTO</div>
 <button id="cfg" aria-label="Configurações">⚙</button>
+<div id="isl" onclick="this.classList.remove('open')"></div>
 <button id="menu" aria-label="Conversa e configurações">☰</button>
 <div id="txt">Toque na tela e fale comigo.</div>
 
@@ -48,6 +53,7 @@
   <h2>OTO · CONVERSA</h2>
   <div id="log"></div>
   <div class="row"><span>Voz do Oto</span><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
+  <div class="row"><span>Oto em segundo plano<br><small style="color:#6b7c8f">Diga “Olá Oto” com o celular desbloqueado</small></span><input type="checkbox" id="bg"></div>
   <div class="row"><span>Modo mãos livres</span><input type="checkbox" id="hf"></div>
   <div class="row"><button id="clr" class="danger">Apagar memória e histórico</button><button id="hpx">Fechar</button></div>
 </div>
@@ -64,21 +70,32 @@
 window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]; // se o primeiro estiver lotado, tenta o segundo
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
-const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo, atencioso e caloroso: tom suave e natural, frases curtas, no máximo 3 frases. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta.";
+const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo, atencioso e caloroso: tom suave e natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]].";
 let hist = []; try{ hist = JSON.parse(localStorage.getItem("oto_hist") || "[]"); }catch(e){}
 let facts = []; try{ facts = JSON.parse(localStorage.getItem("oto_facts") || "[]"); }catch(e){}
 let handsfree = false, empties = 0, pendingUrl = null; try{ handsfree = localStorage.getItem("oto_hf") === "1"; }catch(e){}
 function persist(){ try{ localStorage.setItem("oto_hist", JSON.stringify(hist)); localStorage.setItem("oto_facts", JSON.stringify(facts)); }catch(e){} }
 function sys(){ return SYS + (genero === "m" ? " Refira-se a si mesmo no masculino (por exemplo: estou pronto)." : " Refira-se a si mesma no feminino (por exemplo: estou pronta).") + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
 function msgs(){ let c = hist.slice(-12); if(c.length && c[0].role !== "user") c = c.slice(1); return c; }
-const APPS = {whatsapp:"https://wa.me/", youtube:"https://www.youtube.com", instagram:"https://www.instagram.com", spotify:"https://open.spotify.com", tiktok:"https://www.tiktok.com", maps:"https://www.google.com/maps", telegram:"https://t.me", netflix:"https://www.netflix.com", gmail:"https://mail.google.com"};
+const APPS = {whatsapp:"https://wa.me/", youtube:"https://www.youtube.com", instagram:"https://www.instagram.com", spotify:"https://open.spotify.com", tiktok:"https://www.tiktok.com", maps:"https://www.google.com/maps", telegram:"https://t.me", netflix:"https://www.netflix.com", gmail:"https://mail.google.com", roteador:"http://192.168.1.1"};
 function runActions(t){
-  return t.replace(/\[\[(ABRIR|LEMBRAR):([^\]]*)\]\]/g, (m, k, v) => {
-    v = v.trim().toLowerCase();
+  return t.replace(/\[\[(ABRIR|LEMBRAR|CARTAO):([^\]]*)\]\]/g, (m, k, v) => {
+    const raw = v.trim(); v = raw.toLowerCase();
+    if(k === "CARTAO" && raw) showIsland(raw);
     if(k === "LEMBRAR" && v){ if(!facts.includes(v)) facts.push(v); if(facts.length > 25) facts.shift(); }
     if(k === "ABRIR" && APPS[v]) pendingUrl = APPS[v];
     return "";
   }).trim();
+}
+let islT = null;
+function showIsland(raw){
+  const isl = document.getElementById("isl"), p = raw.split("|");
+  isl.innerHTML = "";
+  const a = document.createElement("b"); a.textContent = p[0].trim();
+  const d = document.createElement("span"); d.textContent = (p[1] || "").trim();
+  isl.appendChild(a); isl.appendChild(d);
+  isl.classList.remove("open"); void isl.offsetWidth; isl.classList.add("open");
+  clearTimeout(islT); islT = setTimeout(() => isl.classList.remove("open"), 12000);
 }
 function openUrl(u){ try{ const L = native && Cap.Plugins && Cap.Plugins.AppLauncher; if(L) L.openUrl({url:u}); else window.open(u, "_blank"); }catch(e){} }
 
@@ -224,7 +241,7 @@ async function callGemini(key){
   let lastErr;
   for(let i=0;i<4;i++){
     const model = GEMINI_MODELS[i % GEMINI_MODELS.length];
-    const useSearch = i < 2 && /pesquis|not[ií]cia|hoje|agora|cota[cç][aã]o|clima|previs[aã]o|placar|quem ganhou|[uú]ltim|resultado/i.test(hist[hist.length-1].content);
+    const useSearch = i < 2;
     try{
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
         method:"POST",
@@ -232,7 +249,7 @@ async function callGemini(key){
         body: JSON.stringify({
           system_instruction:{parts:[{text:sys()}]},
           contents: msgs().map(m => ({role: m.role==="assistant" ? "model" : "user", parts:[{text:m.content}]})),
-          generationConfig:{maxOutputTokens:1024},
+          generationConfig:{maxOutputTokens:4096},
           tools: useSearch ? [{google_search:{}}] : undefined
         })
       });
@@ -273,6 +290,7 @@ async function callModel(key){
 async function ask(q){
   const key = localStorage.getItem("oto_key");
   if(!key){ setState("idle"); say("Toque na engrenagem e cole a sua chave da API."); return; }
+  say("Pesquisando…");
   hist.push({role:"user", content:q});
   while(hist.length > 40) hist.splice(0,2);
   try{
@@ -388,9 +406,25 @@ function renderLog(){
   items.forEach(m => { const d = document.createElement("div"); d.className = "m " + (m.role === "user" ? "u" : "o"); d.textContent = m.content; logEl.appendChild(d); });
   logEl.scrollTop = logEl.scrollHeight;
 }
+const bgEl = document.getElementById("bg"), BG = native ? (Cap.Plugins && Cap.Plugins.OtoBg) : null;
+bgEl.onchange = async () => {
+  if(!BG){ bgEl.checked = false; hp.classList.remove("show"); say("Esta versão do app não tem o modo segundo plano."); return; }
+  try{
+    if(bgEl.checked){
+      const key = localStorage.getItem("oto_key") || "";
+      if(!key || key.startsWith("sk-ant")){ bgEl.checked = false; say("O segundo plano precisa da chave grátis do Gemini (AIza…)."); return; }
+      await NativeSR.requestPermissions();
+      await BG.requestNotif();
+      const st = await BG.status();
+      if(!st.overlay){ await BG.requestOverlay(); bgEl.checked = false; hp.classList.remove("show"); say("Ative “Aparecer sobre outros apps” para o Oto, volte e marque de novo."); return; }
+      await BG.start({key:key, facts:facts.join("; ")});
+      hp.classList.remove("show"); say("Pronto! Saia do app e diga: Olá Oto.");
+    }else{ await BG.stop(); }
+  }catch(e){ bgEl.checked = false; say("Erro: " + (e.message || e)); }
+};
 const vz = document.getElementById("vz");
 vz.onchange = () => { genero = vz.value; try{ localStorage.setItem("oto_voz", genero); }catch(e){} stopTalking(); hp.classList.remove("show"); speak("Oi, eu sou o Oto. Essa é a minha voz."); };
-document.getElementById("menu").onclick = () => { vz.value = genero; hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
+document.getElementById("menu").onclick = () => { if(BG) BG.status().then(st => { bgEl.checked = !!st.running; }).catch(() => {}); vz.value = genero; hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
 document.getElementById("hpx").onclick = () => hp.classList.remove("show");
 hf.onchange = () => {
   handsfree = hf.checked; empties = 0;
