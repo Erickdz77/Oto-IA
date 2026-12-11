@@ -50,6 +50,11 @@
   #isl span{display:block;font-size:13px;color:#9fb3c8;margin-top:2px;line-height:1.35}
   @keyframes fi{from{opacity:0}to{opacity:1}}
   #name,#txt{animation:fi 2s ease both}
+  @media (min-aspect-ratio:115/100){
+    #txt{left:46%;right:5%;top:20%;bottom:auto;text-align:left;font-size:clamp(18px,2.4vw,34px);max-height:40vh}
+    #bgbtn,#chip{left:auto;right:24px;transform:none}
+    #hp{padding-left:max(18px,20vw);padding-right:max(18px,20vw)}
+  }
 </style>
 </head>
 <body>
@@ -84,9 +89,9 @@
 
 <script>
 window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
-const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]; // se o primeiro estiver lotado, tenta o segundo
+const GEMINI_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]; // se o primeiro estiver lotado, tenta o segundo
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
-const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]].";
+const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]]. Faça no máximo uma pesquisa e responda logo em seguida, sem enrolar.";
 let hist = []; try{ hist = JSON.parse(localStorage.getItem("oto_hist") || "[]"); }catch(e){}
 let facts = []; try{ facts = JSON.parse(localStorage.getItem("oto_facts") || "[]"); }catch(e){}
 let handsfree = false, empties = 0, pendingUrl = null; try{ handsfree = localStorage.getItem("oto_hf") === "1"; }catch(e){}
@@ -121,13 +126,13 @@ function openUrl(u){ try{ const L = native && Cap.Plugins && Cap.Plugins.AppLaun
 
 /* ---------- Esfera ---------- */
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
-let W, H, R, D;
+let W, H, R, D, land = false, CX = 0, CY = 0;
 function resize(){
   const d = devicePixelRatio || 1;
   W = innerWidth; H = innerHeight;
   cv.width = W*d; cv.height = H*d;
   ctx.setTransform(d,0,0,d,0,0);
-  R = Math.min(W, H*0.9) * 0.27; D = R*5;
+  land = W > H*1.15; R = land ? Math.min(W*.2, H*.2) : Math.min(W, H*0.9) * 0.27; D = R*5; CX = land ? W*.3 : W/2; CY = H*.4;
 }
 addEventListener("resize", resize); resize();
 
@@ -151,7 +156,7 @@ function dot(x,y,z,s,a){
   const al = Math.max(.08, Math.min(1, (z/R+1.7)/3.4)) * a;
   ctx.globalAlpha = al*ease;
   ctx.beginPath();
-  ctx.arc(W/2 + x*k, H*0.40 + y*k, s*k, 0, 6.2832);
+  ctx.arc(CX + x*k, CY + y*k, s*k, 0, 6.2832);
   ctx.fill();
 }
 
@@ -186,7 +191,7 @@ function frame(){
   // três barras de pontos: se mexem enquanto você fala
   const ta = state==="listening" ? 1 : state==="thinking" ? .45 : state==="speaking" ? .3 : .08;
   barAmp += (ta - barAmp)*.12;
-  const bx = W/2, by = H - 86;
+  const bx = land ? W*.7 : W/2, by = land ? H*.7 : H - 86;
   ctx.fillStyle = state==="listening" ? "#bfe3ff" : "#fff";
   for(let c=-1;c<=1;c++){
     const w = .5 + .5*Math.sin(t*(state==="listening" ? 7 : 2.5) + c*1.7 + c*c*.8);
@@ -264,6 +269,7 @@ async function callGemini(key){
     const useSearch = i < 2;
     try{
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        signal: TO(i < 2 ? 14000 : 18000),
         method:"POST",
         headers:{"content-type":"application/json", "x-goog-api-key":key},
         body: JSON.stringify({
@@ -307,19 +313,26 @@ async function callModel(key){
   return callGemini(key);
 }
 
+const TO = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
+let askId = 0;
 async function ask(q){
   const key = localStorage.getItem("oto_key");
   if(!key){ setState("idle"); say("Toque na engrenagem e cole a sua chave da API."); return; }
   say("Pesquisando…");
   hist.push({role:"user", content:q});
   while(hist.length > 40) hist.splice(0,2);
+  const my = ++askId;
+  const wd = setTimeout(() => { if(askId === my && state === "thinking"){ askId++; hist.pop(); setState("idle"); say("Demorou demais para responder. Toque e pergunte de novo."); } }, 40000);
   try{
     const a = runActions(await callModel(key));
+    if(askId !== my) return;
     hist.push({role:"assistant", content:a}); persist();
     speak(a);
   }catch(err){
-    hist.pop(); setState("idle"); say(/quota/i.test(err.message) ? "O limite grátis do Gemini acabou por agora. Tente mais tarde." : "Erro: " + err.message);
-  }
+    if(askId !== my) return;
+    hist.pop(); setState("idle");
+    say(/quota/i.test(err.message) ? "O limite grátis do Gemini acabou por agora. Tente mais tarde." : "Não consegui responder agora. Toque e tente de novo.");
+  }finally{ clearTimeout(wd); }
 }
 
 /* ---------- Voz natural (Gemini TTS, usa a mesma chave grátis) ---------- */
@@ -350,6 +363,7 @@ async function geminiVoice(text, key){
       const part = g.novo ? {text:text, speechMetadata:{style:STYLES[genero]}} : {text:PREFIX[genero] + text};
       const speechConfig = g.novo ? {voiceConfig:{voice:voz()}} : {voiceConfig:{prebuiltVoiceConfig:{voiceName:voz()}}};
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + g.model + ":generateContent", {
+        signal: TO(15000),
         method:"POST",
         headers:{"content-type":"application/json", "x-goog-api-key":key},
         body: JSON.stringify({contents:[{role:"user", parts:[part]}], generationConfig:{responseModalities:["AUDIO"], speechConfig:speechConfig}})
@@ -418,8 +432,10 @@ async function speak(a){
 function toggleTalk(){
   if(state==="listening"){ native ? NativeSR.stop() : (rec && rec.stop()); }
   else if(state==="speaking"){ stopTalking(); setState("idle"); }
+  else if(state==="thinking"){ askId++; hist.pop(); setState("idle"); say("Cancelado. Toque e fale de novo."); }
   else if(state==="idle"){ native ? listenNative() : listen(); }
 }
+document.addEventListener("keydown", e => { if((e.key === "Enter" || e.key === " ") && document.activeElement === document.body && !document.getElementById("hp").classList.contains("show") && !document.getElementById("box").classList.contains("show")){ e.preventDefault(); toggleTalk(); } });
 cv.addEventListener("click", toggleTalk);
 
 /* ---------- Conversa e mãos livres ---------- */
