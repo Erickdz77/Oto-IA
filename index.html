@@ -21,18 +21,29 @@
   #save{background:#fff;color:#000}
   #close{background:#1a2430;color:#cfd8e3}
   #menu{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;width:44px;height:44px;background:none;border:0;color:#6b7c8f;font-size:24px}
-  #hp{display:none;position:fixed;inset:0;background:rgba(0,0,0,.96);flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 16px) 18px calc(env(safe-area-inset-bottom,0px) + 16px);box-sizing:border-box}
+  #hp{display:none;position:fixed;inset:0;background:#000;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 14px);box-sizing:border-box}
   #hp.show{display:flex}
-  #hp h2{font-weight:300;letter-spacing:.2em;font-size:17px;margin:0 0 12px;color:#9fb3c8}
-  #log{flex:1;overflow-y:auto}
+  .hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+  #hp h2{font-weight:300;letter-spacing:.35em;font-size:18px;margin:0;color:#9fb3c8}
+  #hpx{background:none;border:0;color:#9fb3c8;font-size:22px;padding:6px 10px}
+  #hp h3{font-weight:500;font-size:12px;letter-spacing:.15em;text-transform:uppercase;color:#6b7c8f;margin:16px 4px 8px}
+  .card{background:#0b1118;border:1px solid #1d2733;border-radius:16px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-top:1px solid #1d2733}
+  .card .row:first-child{border-top:0}
+  .row b{display:block;font-weight:500;font-size:15px;color:#e6eef7}
+  .row small{display:block;font-size:12px;color:#6b7c8f;margin-top:2px;line-height:1.3}
+  .sw{-webkit-appearance:none;appearance:none;flex:none;width:48px;height:28px;border-radius:14px;background:#2a3542;position:relative;transition:background .2s;border:0;margin:0}
+  .sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .2s}
+  .sw:checked{background:#2f8cff}
+  .sw:checked::after{left:23px}
+  #vz,#keybtn{flex:none;background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:9px 12px;font-size:14px}
+  #log{flex:1;overflow-y:auto;min-height:0}
   .m{max-width:85%;margin:8px 0;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.4}
   .u{margin-left:auto;background:#16222e;color:#cfe3f5}
   .o{background:#0d1218;border:1px solid #1d2733;color:#cfd8e3}
-  .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-top:1px solid #1d2733;color:#cfd8e3;font-size:15px}
-  #hp button{padding:10px 16px;border-radius:10px;border:0;background:#1a2430;color:#cfd8e3;font-size:15px}
-  #hp .danger{background:#2a1517;color:#ffb4ab}
-  #hf{width:22px;height:22px}
-  #vz{background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:10px;font-size:15px}
+  #clr{margin-top:10px;padding:13px;border-radius:12px;border:0;background:#2a1517;color:#ffb4ab;font-size:15px}
+  #chip{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);left:50%;transform:translateX(-50%);background:rgba(255,255,255,.04);color:#6b7c8f;border:1px solid #243140;border-radius:20px;padding:7px 16px;font-size:13px;transition:all .25s}
+  #chip.on{color:#bfe3ff;border-color:#2f8cff;box-shadow:0 0 14px rgba(47,140,255,.35)}
   #isl{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:96px;max-height:30px;box-sizing:border-box;overflow:hidden;opacity:0;pointer-events:none;background:#000;border:1px solid #243140;border-radius:26px;padding:6px 18px;text-align:center;z-index:5;transition:width .55s cubic-bezier(.2,1.3,.3,1),max-height .55s cubic-bezier(.2,1.3,.3,1),opacity .25s;box-shadow:0 0 24px rgba(120,190,255,.18)}
   #isl.open{width:min(calc(100vw - 112px),340px);max-height:110px;opacity:1;pointer-events:auto;padding:12px 18px}
   #isl b{display:block;font-weight:300;font-size:22px;color:#fff}
@@ -45,17 +56,22 @@
 <canvas id="c"></canvas>
 <div id="name">OTO</div>
 <button id="cfg" aria-label="Configurações">⚙</button>
+<button id="chip">○ Segundo plano: desligado</button>
 <div id="isl" onclick="this.classList.remove('open')"></div>
 <button id="menu" aria-label="Conversa e configurações">☰</button>
 <div id="txt">Toque na tela e fale comigo.</div>
 
 <div id="hp">
-  <h2>OTO · CONVERSA</h2>
+  <div class="hd"><h2>OTO</h2><button id="hpx" aria-label="Fechar">✕</button></div>
+  <div class="card">
+    <div class="row"><div><b>Segundo plano</b><small>Diga “Olá Oto” com o celular desbloqueado</small></div><input type="checkbox" class="sw" id="bg"></div>
+    <div class="row"><div><b>Mãos livres</b><small>Escuta sozinho depois de responder</small></div><input type="checkbox" class="sw" id="hf"></div>
+    <div class="row"><div><b>Voz do Oto</b><small>Voz natural do Gemini</small></div><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
+    <div class="row"><div><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
+  </div>
+  <h3>Conversa</h3>
   <div id="log"></div>
-  <div class="row"><span>Voz do Oto</span><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
-  <div class="row"><span>Oto em segundo plano<br><small style="color:#6b7c8f">Diga “Olá Oto” com o celular desbloqueado</small></span><input type="checkbox" id="bg"></div>
-  <div class="row"><span>Modo mãos livres</span><input type="checkbox" id="hf"></div>
-  <div class="row"><button id="clr" class="danger">Apagar memória e histórico</button><button id="hpx">Fechar</button></div>
+  <button id="clr">Apagar memória e histórico</button>
 </div>
 <div id="box">
   <div>
@@ -298,7 +314,7 @@ async function ask(q){
     hist.push({role:"assistant", content:a}); persist();
     speak(a);
   }catch(err){
-    hist.pop(); setState("idle"); say("Erro: " + err.message);
+    hist.pop(); setState("idle"); say(/quota/i.test(err.message) ? "O limite grátis do Gemini acabou por agora. Tente mais tarde." : "Erro: " + err.message);
   }
 }
 
@@ -406,25 +422,31 @@ function renderLog(){
   items.forEach(m => { const d = document.createElement("div"); d.className = "m " + (m.role === "user" ? "u" : "o"); d.textContent = m.content; logEl.appendChild(d); });
   logEl.scrollTop = logEl.scrollHeight;
 }
-const bgEl = document.getElementById("bg"), BG = native ? (Cap.Plugins && Cap.Plugins.OtoBg) : null;
-bgEl.onchange = async () => {
-  if(!BG){ bgEl.checked = false; hp.classList.remove("show"); say("Esta versão do app não tem o modo segundo plano."); return; }
+const bgEl = document.getElementById("bg"), chip = document.getElementById("chip"), BG = native ? (Cap.Plugins && Cap.Plugins.OtoBg) : null;
+if(!BG) chip.style.display = "none";
+function bgUi(on){ bgEl.checked = on; chip.classList.toggle("on", on); chip.textContent = on ? "● Segundo plano: ligado" : "○ Segundo plano: desligado"; }
+function bgSync(){ if(BG) BG.status().then(st => bgUi(!!st.running)).catch(() => {}); }
+function bgArgs(){ return {key: localStorage.getItem("oto_key") || "", facts: facts.join("; "), voz: VOZES[genero]}; }
+async function setBg(want){
+  if(!BG){ bgUi(false); hp.classList.remove("show"); say("Esta versão do app não tem o modo segundo plano."); return; }
   try{
-    if(bgEl.checked){
-      const key = localStorage.getItem("oto_key") || "";
-      if(!key || key.startsWith("sk-ant")){ bgEl.checked = false; say("O segundo plano precisa da chave grátis do Gemini (AIza…)."); return; }
-      await NativeSR.requestPermissions();
-      await BG.requestNotif();
+    if(want){
+      const a = bgArgs();
+      if(!a.key || a.key.startsWith("sk-ant")){ bgUi(false); say("O segundo plano precisa da chave grátis do Gemini (AIza…)."); return; }
+      await NativeSR.requestPermissions(); await BG.requestNotif();
       const st = await BG.status();
-      if(!st.overlay){ await BG.requestOverlay(); bgEl.checked = false; hp.classList.remove("show"); say("Ative “Aparecer sobre outros apps” para o Oto, volte e marque de novo."); return; }
-      await BG.start({key:key, facts:facts.join("; ")});
-      hp.classList.remove("show"); say("Pronto! Saia do app e diga: Olá Oto.");
-    }else{ await BG.stop(); }
-  }catch(e){ bgEl.checked = false; say("Erro: " + (e.message || e)); }
-};
+      if(!st.overlay){ await BG.requestOverlay(); bgUi(false); hp.classList.remove("show"); say("Ative “Aparecer sobre outros apps” para o Oto, volte e ligue de novo."); return; }
+      await BG.start(a); bgUi(true); hp.classList.remove("show"); say("Segundo plano ligado. Saia do app e diga: Olá Oto.");
+    }else{ await BG.stop(); bgUi(false); say("Segundo plano desligado."); }
+  }catch(e){ bgUi(false); say("Erro: " + (e.message || e)); }
+}
+bgEl.onchange = () => setBg(bgEl.checked);
+chip.onclick = () => setBg(!chip.classList.contains("on"));
+document.getElementById("keybtn").onclick = () => { hp.classList.remove("show"); document.getElementById("cfg").click(); };
+bgSync();
 const vz = document.getElementById("vz");
-vz.onchange = () => { genero = vz.value; try{ localStorage.setItem("oto_voz", genero); }catch(e){} stopTalking(); hp.classList.remove("show"); speak("Oi, eu sou o Oto. Essa é a minha voz."); };
-document.getElementById("menu").onclick = () => { if(BG) BG.status().then(st => { bgEl.checked = !!st.running; }).catch(() => {}); vz.value = genero; hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
+vz.onchange = () => { genero = vz.value; try{ localStorage.setItem("oto_voz", genero); }catch(e){} if(BG && chip.classList.contains("on")) BG.start(bgArgs()).catch(() => {}); stopTalking(); hp.classList.remove("show"); speak("Oi, eu sou o Oto. Essa é a minha voz."); };
+document.getElementById("menu").onclick = () => { bgSync(); vz.value = genero; hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
 document.getElementById("hpx").onclick = () => hp.classList.remove("show");
 hf.onchange = () => {
   handsfree = hf.checked; empties = 0;
