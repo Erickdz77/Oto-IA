@@ -59,12 +59,39 @@
   @keyframes rot{to{transform:rotate(360deg)}}
   @keyframes glow{0%,100%{box-shadow:0 0 0 rgba(120,190,255,0)}50%{box-shadow:0 0 18px rgba(120,190,255,.7)}}
   #updbtn.new{background:#2b6cb0;color:#fff;animation:glow 1.4s ease-in-out infinite}
+  #tema{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid #243140;color:#cfd8e3;font-size:20px;z-index:3}
+  #updbtn{flex:none;background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:9px 12px;font-size:14px}
+  html.light,html.light body{background:#fff;color:#111}
+  html.light #name,html.light #cfg,html.light #menu,html.light #hp h2,html.light #hpx{color:#5b6b7c}
+  html.light #txt{color:#222}
+  html.light #box{background:rgba(255,255,255,.96)}
+  html.light #box p{color:#5b6b7c}
+  html.light #box input{background:#f3f5f8;color:#111;border-color:#cfd6de}
+  html.light #save{background:#111;color:#fff}
+  html.light #close{background:#e6eaf0;color:#222}
+  html.light #hp{background:#fff}
+  html.light #hp h3{color:#7a8795}
+  html.light .card{background:#f4f6f9;border-color:#e1e6ec}
+  html.light .row{border-color:#e1e6ec}
+  html.light .row b{color:#111}
+  html.light .row small{color:#7a8795}
+  html.light .sw{background:#c9d1da}
+  html.light .sw:checked{background:#2f8cff}
+  html.light #vz,html.light #keybtn,html.light #updbtn{background:#e6eaf0;color:#222}
+  html.light #updbtn.new{background:#2b6cb0;color:#fff}
+  html.light .u{background:#dbe9fb;color:#0d2a4a}
+  html.light .o{background:#f4f6f9;border-color:#e1e6ec;color:#222}
+  html.light #clr{background:#fde7e7;color:#b3261e}
+  html.light #chip{background:rgba(0,0,0,.04);color:#5b6b7c;border-color:#cfd6de}
+  html.light #chip.on{color:#1f6fe0;border-color:#2f8cff}
+  html.light #tema{background:rgba(0,0,0,.05);border-color:#cfd6de;color:#333}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="name">OTO</div>
 <button id="cfg" aria-label="Configurações">⚙</button>
+<button id="tema" aria-label="Modo claro ou escuro">☀</button>
 <button id="chip">○ Segundo plano: desligado</button>
 <div id="isl" onclick="this.classList.remove('open')"></div>
 <button id="menu" aria-label="Conversa e configurações">☰</button>
@@ -76,6 +103,7 @@
     <div class="row"><div><b>Segundo plano</b><small>Diga “Olá Oto” com o celular desbloqueado</small></div><input type="checkbox" class="sw" id="bg"></div>
     <div class="row"><div><b>Mãos livres</b><small>Escuta sozinho depois de responder</small></div><input type="checkbox" class="sw" id="hf"></div>
     <div class="row"><div><b>Voz do Oto</b><small>Voz natural do Gemini</small></div><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
+    <div class="row"><div><b>Modo claro</b><small>Fundo branco em vez de preto</small></div><input type="checkbox" class="sw" id="lt"></div>
     <div class="row"><div><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
     <div class="row"><div><b>Atualização</b><small id="updtxt">Versão do app</small></div><button id="updbtn">Buscar</button></div>
   </div>
@@ -167,6 +195,14 @@ function dot(x,y,z,s,a){
   ctx.fill();
 }
 
+let light = false; try{ light = localStorage.getItem("oto_tema") === "light"; }catch(e){}
+function aplicarTema(){
+  document.documentElement.classList.toggle("light", light);
+  const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = light ? "#ffffff" : "#000000";
+  const b = document.getElementById("tema"); if(b) b.textContent = light ? "☾" : "☀";
+  const w = document.getElementById("lt"); if(w) w.checked = light;
+}
+function setTema(v){ light = v; try{ localStorage.setItem("oto_tema", v ? "light" : "dark"); }catch(e){} aplicarTema(); }
 let t = 0, state = "idle", en = .15, barAmp = .08;
 const target = {idle:.15, listening:.55, thinking:.85, speaking:1};
 
@@ -176,7 +212,7 @@ function frame(){
   ease = 1 - Math.pow(1 - Math.min(1, t/2), 3); const RS = R*(.55 + .45*ease);
   const pulse = (1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1));
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle = state==="listening" ? "#bfe3ff" : "#fff";
+  ctx.fillStyle = state==="listening" ? (light ? "#1f6fe0" : "#bfe3ff") : (light ? "#111" : "#fff");
 
   const ay = t*(.25+en*.55), ax = .35, cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
   for(const p of sph){
@@ -199,7 +235,7 @@ function frame(){
   const ta = state==="listening" ? 1 : state==="thinking" ? .45 : state==="speaking" ? .3 : .08;
   barAmp += (ta - barAmp)*.12;
   const bx = land ? W*.7 : W/2, by = land ? H*.7 : H - 86;
-  ctx.fillStyle = state==="listening" ? "#bfe3ff" : "#fff";
+  ctx.fillStyle = state==="listening" ? (light ? "#1f6fe0" : "#bfe3ff") : (light ? "#111" : "#fff");
   for(let c=-1;c<=1;c++){
     const w = .5 + .5*Math.sin(t*(state==="listening" ? 7 : 2.5) + c*1.7 + c*c*.8);
     const rows = 1 + Math.round(w*barAmp*5);
@@ -540,6 +576,10 @@ updBtn.onclick = async () => {
 };
 updUi("idle", myBuild ? "Versão atual: build " + myBuild : "Versão do site");
 if(native && myBuild) setTimeout(() => checkUpdate(true), 4000);
+
+document.getElementById("tema").onclick = () => setTema(!light);
+document.getElementById("lt").onchange = e => setTema(e.target.checked);
+aplicarTema();
 
 /* ---------- Configurações ---------- */
 const box = document.getElementById("box"), keyIn = document.getElementById("key");
