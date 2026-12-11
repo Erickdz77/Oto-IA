@@ -23,6 +23,9 @@ jobs:
           mkdir -p www && cp index.html www/index.html
           npx cap add android
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO" /><queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<category android:name="android.intent.category.LAUNCHER" />#<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" />#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<application android:banner="@mipmap/ic_launcher"#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#<uses-feature android:name="android.software.leanback" android:required="false" /><uses-feature android:name="android.hardware.touchscreen" android:required="false" /></manifest>#' android/app/src/main/AndroidManifest.xml
           npx cap sync android
       - name: Icone do app
         continue-on-error: true
@@ -182,7 +185,7 @@ jobs:
             static final String P_M = " Sua personalidade é masculina: séria, firme, objetiva e confiante, de fala grave e direta, de homem experiente e respeitoso. Fale pouco, sem diminutivos, sem exclamações e sem excesso de simpatia; use expressões como certo, entendido, pois não. Refira-se a si mesmo no masculino (por exemplo: estou pronto).";
             static final java.util.List<String> MALE = java.util.Arrays.asList("Charon", "Orus", "Alnilam", "Algenib", "Achird", "Puck", "Fenrir", "Algieba");
             boolean isMale() { return MALE.contains(getSharedPreferences("oto", MODE_PRIVATE).getString("voz", "Sulafat")); }
-            static final String SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, com frases curtas e completas, no máximo 4 frases, sem markdown, listas nem emojis, porque sua resposta será lida em voz alta. Para informações atuais ou verificáveis (clima, notícias, preços, placares, datas), use a pesquisa do Google e confira antes de responder; se não tiver certeza, diga. Para clima use a cidade da pessoa; se não souber, pergunte. Quando houver um dado principal (temperatura, placar, horário ou preço), termine com [[CARTAO:dado principal|detalhe curto]].";
+            static final String SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, com frases curtas e completas, no máximo 4 frases, sem markdown, listas nem emojis, porque sua resposta será lida em voz alta. Para informações atuais ou verificáveis (clima, notícias, preços, placares, datas), use a pesquisa do Google e confira antes de responder; se não tiver certeza, diga. Para clima use a cidade da pessoa; se não souber, pergunte. Quando houver um dado principal (temperatura, placar, horário ou preço), termine com [[CARTAO:dado principal|detalhe curto]]. Faça no máximo uma pesquisa e responda logo em seguida, sem enrolar.";
             static final Pattern WAKE = Pattern.compile("(?iu)\\b(ol[aá]|oi|ei)[\\s,!.]*(o{1,2}t{1,2}o|auto)\\b[\\s,!.]*");
             static final Pattern TAG = Pattern.compile("\\[\\[(ABRIR|LEMBRAR|CARTAO):([^\\]]*)\\]\\]");
 
@@ -416,9 +419,10 @@ jobs:
                 public void run() {
                   String out;
                   try { out = gemini(q); }
-                  catch (Exception e) {
+                  catch (Throwable e) {
                     if (!hist.isEmpty() && "user".equals(hist.get(hist.size() - 1).optString("role"))) hist.remove(hist.size() - 1);
                     String m = String.valueOf(e.getMessage());
+                    if (e instanceof java.io.IOException) m = "A conexão demorou ou falhou. Tente de novo.";
                     if (m.toLowerCase().contains("quota")) m = "O limite grátis do Gemini acabou por agora. Tente mais tarde.";
                     out = "Não consegui responder agora. " + m;
                   }
@@ -515,7 +519,7 @@ jobs:
                   c.setRequestProperty("Content-Type", "application/json");
                   c.setRequestProperty("x-goog-api-key", key);
                   c.setConnectTimeout(15000);
-                  c.setReadTimeout(40000);
+                  c.setReadTimeout(25000);
                   c.setDoOutput(true);
                   c.getOutputStream().write(body.toString().getBytes("UTF-8"));
                   InputStream is = c.getResponseCode() >= 400 ? c.getErrorStream() : c.getInputStream();
@@ -556,9 +560,11 @@ jobs:
               while (!hist.isEmpty() && !"user".equals(hist.get(0).optString("role"))) hist.remove(0);
               String sys = SYS + (isMale() ? P_M : P_F) + " Agora são " + new SimpleDateFormat("dd/MM/yyyy HH:mm", new Locale("pt", "BR")).format(new Date()) + "."
                   + (facts.isEmpty() ? "" : " O que você sabe sobre a pessoa: " + facts + ".");
-              String[] models = {"gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest", "gemini-flash-lite-latest"};
+              String[] models = {"gemini-flash-lite-latest", "gemini-flash-latest", "gemini-flash-lite-latest", "gemini-flash-latest"};
+              long t0 = System.currentTimeMillis();
               Exception last = new Exception("sem resposta");
               for (int i = 0; i < models.length; i++) {
+                if (System.currentTimeMillis() - t0 > 45000) break;
                 try {
                   JSONObject body = new JSONObject()
                       .put("system_instruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", sys))))
@@ -569,8 +575,8 @@ jobs:
                   c.setRequestMethod("POST");
                   c.setRequestProperty("Content-Type", "application/json");
                   c.setRequestProperty("x-goog-api-key", key);
-                  c.setConnectTimeout(15000);
-                  c.setReadTimeout(40000);
+                  c.setConnectTimeout(10000);
+                  c.setReadTimeout(20000);
                   c.setDoOutput(true);
                   c.getOutputStream().write(body.toString().getBytes("UTF-8"));
                   int code = c.getResponseCode();
