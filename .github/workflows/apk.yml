@@ -21,7 +21,9 @@ jobs:
       - name: Montar projeto Android
         run: |
           mkdir -p www && cp index.html www/index.html
+          sed -i "s/__BUILD__/${{ github.run_number }}/" www/index.html
           npx cap add android
+          sed -i "s/versionCode 1/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
           sed -i 's#</manifest>#<uses-permission android:name="android.permission.RECORD_AUDIO" /><queries><intent><action android:name="android.speech.RecognitionService" /></intent></queries></manifest>#' android/app/src/main/AndroidManifest.xml
           sed -i 's#<category android:name="android.intent.category.LAUNCHER" />#<category android:name="android.intent.category.LAUNCHER" /><category android:name="android.intent.category.LEANBACK_LAUNCHER" />#' android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<application android:banner="@mipmap/ic_launcher"#' android/app/src/main/AndroidManifest.xml
@@ -622,6 +624,19 @@ jobs:
           s=s.replace('</manifest>', perms + '</manifest>')
           open(p,'w').write(s)
           PY
+      - name: Chave fixa de assinatura
+        run: |
+          mkdir -p ~/.android
+          if [ -f debug.keystore ]; then
+            cp debug.keystore ~/.android/debug.keystore
+          else
+            keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Android Debug,O=Android,C=US"
+            cp ~/.android/debug.keystore debug.keystore
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add debug.keystore
+            git commit -m "Chave fixa de assinatura [skip ci]" && git push origin HEAD:main || echo "nao foi possivel salvar a chave"
+          fi
       - name: Compilar
         id: full
         continue-on-error: true
@@ -637,5 +652,6 @@ jobs:
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: oto-apk
+          body: "build ${{ github.run_number }}"
           name: ${{ steps.full.outcome == 'success' && 'Oto IA (APK mais recente)' || 'Oto IA (plano B, sem segundo plano)' }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
