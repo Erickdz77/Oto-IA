@@ -86,12 +86,16 @@
 window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
 const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]; // se o primeiro estiver lotado, tenta o segundo
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
-const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil como um amigo calmo, atencioso e caloroso: tom suave e natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]].";
+const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]].";
 let hist = []; try{ hist = JSON.parse(localStorage.getItem("oto_hist") || "[]"); }catch(e){}
 let facts = []; try{ facts = JSON.parse(localStorage.getItem("oto_facts") || "[]"); }catch(e){}
 let handsfree = false, empties = 0, pendingUrl = null; try{ handsfree = localStorage.getItem("oto_hf") === "1"; }catch(e){}
 function persist(){ try{ localStorage.setItem("oto_hist", JSON.stringify(hist)); localStorage.setItem("oto_facts", JSON.stringify(facts)); }catch(e){} }
-function sys(){ return SYS + (genero === "m" ? " Refira-se a si mesmo no masculino (por exemplo: estou pronto)." : " Refira-se a si mesma no feminino (por exemplo: estou pronta).") + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
+const PERSONA = {
+  f:" Sua personalidade é feminina: calma, suave, carinhosa e acolhedora, de fala delicada e atenciosa. Refira-se a si mesma no feminino (por exemplo: estou pronta).",
+  m:" Sua personalidade é masculina: séria, firme, objetiva e confiante, de fala grave e direta, de homem experiente e respeitoso. Fale pouco, sem diminutivos, sem exclamações e sem excesso de simpatia; use expressões como certo, entendido, pois não. Refira-se a si mesmo no masculino (por exemplo: estou pronto)."
+};
+function sys(){ return SYS + PERSONA[genero] + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
 function msgs(){ let c = hist.slice(-12); if(c.length && c[0].role !== "user") c = c.slice(1); return c; }
 const APPS = {whatsapp:"https://wa.me/", youtube:"https://www.youtube.com", instagram:"https://www.instagram.com", spotify:"https://open.spotify.com", tiktok:"https://www.tiktok.com", maps:"https://www.google.com/maps", telegram:"https://t.me", netflix:"https://www.netflix.com", gmail:"https://mail.google.com", roteador:"http://192.168.1.1"};
 function runActions(t){
@@ -320,9 +324,13 @@ async function ask(q){
 
 /* ---------- Voz natural (Gemini TTS, usa a mesma chave grátis) ---------- */
 let genero = "f"; try{ genero = localStorage.getItem("oto_voz") || "f"; }catch(e){}
-const VOZES = {f:"Sulafat", m:"Achird"}; // outras femininas: Achernar, Vindemiatrix, Aoede | masculinas: Algieba, Puck, Orus
+const VOZES = {f:"Sulafat", m:"Charon"}; // outras femininas: Achernar, Vindemiatrix, Aoede | masculinas mais graves: Algenib (rouca), Orus, Alnilam
 function voz(){ return VOZES[genero]; }
-const STYLE = "Warm, calm and gentle. Speak natural Brazilian Portuguese like a close, caring friend, with soft natural pauses.";
+const STYLES = {
+  f:"Warm, calm and gentle. Speak natural Brazilian Portuguese like a close, caring friend, with soft natural pauses.",
+  m:"Serious, firm and composed. A deep, steady masculine voice with a slow measured pace and a confident, direct tone, rarely smiling. Speak natural Brazilian Portuguese like an experienced, respectful man."
+};
+const PREFIX = {f:"Diga de forma calma, suave e acolhedora: ", m:"Diga com voz grave, séria e firme, de forma direta e sem emoção exagerada: "};
 const TTS_MODELS = [{model:"gemini-3.8-flash-tts", novo:true}, {model:"gemini-2.5-flash-preview-tts", novo:false}];
 
 function b64ToBytes(b){ const bin = atob(b), u = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i] = bin.charCodeAt(i); return u; }
@@ -339,7 +347,7 @@ function pcmToWav(pcm, rate){
 async function geminiVoice(text, key){
   for(const g of TTS_MODELS){
     try{
-      const part = g.novo ? {text:text, speechMetadata:{style:STYLE}} : {text:"Diga de forma calma, suave e acolhedora: " + text};
+      const part = g.novo ? {text:text, speechMetadata:{style:STYLES[genero]}} : {text:PREFIX[genero] + text};
       const speechConfig = g.novo ? {voiceConfig:{voice:voz()}} : {voiceConfig:{prebuiltVoiceConfig:{voiceName:voz()}}};
       const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + g.model + ":generateContent", {
         method:"POST",
