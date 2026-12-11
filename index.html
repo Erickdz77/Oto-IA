@@ -55,6 +55,10 @@
     #bgbtn,#chip{left:auto;right:24px;transform:none}
     #hp{padding-left:max(18px,20vw);padding-right:max(18px,20vw)}
   }
+  .spin{display:inline-block;width:13px;height:13px;border:2px solid #2b6cb0;border-top-color:transparent;border-radius:50%;animation:rot .9s linear infinite;vertical-align:-2px;margin-right:6px}
+  @keyframes rot{to{transform:rotate(360deg)}}
+  @keyframes glow{0%,100%{box-shadow:0 0 0 rgba(120,190,255,0)}50%{box-shadow:0 0 18px rgba(120,190,255,.7)}}
+  #updbtn.new{background:#2b6cb0;color:#fff;animation:glow 1.4s ease-in-out infinite}
 </style>
 </head>
 <body>
@@ -73,6 +77,7 @@
     <div class="row"><div><b>Mãos livres</b><small>Escuta sozinho depois de responder</small></div><input type="checkbox" class="sw" id="hf"></div>
     <div class="row"><div><b>Voz do Oto</b><small>Voz natural do Gemini</small></div><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
     <div class="row"><div><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
+    <div class="row"><div><b>Atualização</b><small id="updtxt">Versão do app</small></div><button id="updbtn">Buscar</button></div>
   </div>
   <h3>Conversa</h3>
   <div id="log"></div>
@@ -90,6 +95,8 @@
 <script>
 window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
 const GEMINI_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]; // se o primeiro estiver lotado, tenta o segundo
+const BUILD = "__BUILD__"; // o GitHub troca pelo número da versão ao gerar o APK
+const REPO = "Erickdz77/Oto-IA";
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
 const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]]. Faça no máximo uma pesquisa e responda logo em seguida, sem enrolar.";
 let hist = []; try{ hist = JSON.parse(localStorage.getItem("oto_hist") || "[]"); }catch(e){}
@@ -478,6 +485,61 @@ hf.onchange = () => {
   if(handsfree){ hp.classList.remove("show"); if(state === "idle") setTimeout(() => native ? listenNative() : listen(), 300); }
 };
 document.getElementById("clr").onclick = () => { hist = []; facts = []; persist(); renderLog(); say("Memória e histórico apagados."); };
+
+/* ---------- Atualização do app ---------- */
+const updBtn = document.getElementById("updbtn"), updTxt = document.getElementById("updtxt");
+const myBuild = parseInt(BUILD, 10) || 0;
+let updUrl = null, updWait = false, updTimer = null;
+async function latestBuild(){
+  const r = await fetch("https://api.github.com/repos/" + REPO + "/releases/tags/oto-apk", {signal: TO(12000), headers:{Accept:"application/vnd.github+json"}});
+  const d = await r.json();
+  const m = /build\s+(\d+)/i.exec(d.body || "");
+  const a = (d.assets || []).find(x => /\.apk$/i.test(x.name));
+  return {n: m ? parseInt(m[1], 10) : 0, url: a ? a.browser_download_url : null};
+}
+function updUi(state, txt){
+  updTxt.innerHTML = "";
+  if(state === "wait"){ const sp = document.createElement("span"); sp.className = "spin"; updTxt.appendChild(sp); }
+  updTxt.appendChild(document.createTextNode(txt));
+  updBtn.classList.toggle("new", state === "new");
+  updBtn.textContent = state === "new" ? "Instalar" : state === "wait" ? "Parar" : "Buscar";
+}
+async function checkUpdate(silent){
+  try{
+    const L = await latestBuild();
+    if(myBuild && L.n > myBuild && L.url){
+      updUrl = L.url; updWait = false; clearTimeout(updTimer);
+      updUi("new", "Nova versão pronta (build " + L.n + ")");
+      if(silent) showIsland("Atualização disponível", "Abra o menu ☰ e toque em Instalar");
+      return true;
+    }
+    return false;
+  }catch(e){ return null; }
+}
+async function waitUpdate(){
+  updWait = true; const t0 = Date.now();
+  updUi("wait", "Você está na mais recente. Aguardando uma nova versão…");
+  const loop = async () => {
+    if(!updWait) return;
+    const r = await checkUpdate(false);
+    if(r) return;
+    if(Date.now() - t0 > 15*60*1000){ updWait = false; updUi("idle", "Nada novo por enquanto. Versão atual: build " + myBuild); return; }
+    updTimer = setTimeout(loop, 20000);
+  };
+  loop();
+}
+updBtn.onclick = async () => {
+  if(updUrl){ openUrl(updUrl); updUi("idle", "Baixando… toque na notificação do download para instalar"); updUrl = null; return; }
+  if(updWait){ updWait = false; clearTimeout(updTimer); updUi("idle", "Busca parada. Versão atual: build " + myBuild); return; }
+  if(!myBuild){ updUi("idle", "Esta é a versão do site. A atualização funciona no app."); return; }
+  updUi("wait", "Procurando…");
+  const r = await checkUpdate(false);
+  if(r) return;
+  if(r === null){ updUi("idle", "Sem internet ou GitHub indisponível"); return; }
+  waitUpdate();
+};
+updUi("idle", myBuild ? "Versão atual: build " + myBuild : "Versão do site");
+if(native && myBuild) setTimeout(() => checkUpdate(true), 4000);
 
 /* ---------- Configurações ---------- */
 const box = document.getElementById("box"), keyIn = document.getElementById("key");
