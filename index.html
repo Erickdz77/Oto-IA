@@ -759,26 +759,59 @@ async function fecharSessao(){
   saidas = []; saveDist();
   return "Sessão fechada. Gerei o PDF com " + n + " lançamentos, total de " + BRL(tot) + ". " + r.aviso;
 }
-async function importarPrecos(file){
-  const key = localStorage.getItem("oto_key") || "";
-  if(!key || key.startsWith("sk-ant")) throw new Error("Preciso da chave do Gemini para ler o PDF.");
-  const dados = b64(new Uint8Array(await file.arrayBuffer()));
-  const prompt = 'Leia este PDF de lista de preços e extraia TODOS os produtos com o preço unitário em reais. Responda somente com um JSON no formato [{"produto":"nome completo exatamente como está no PDF, com tamanho ou volume","preco":9.5}]. Use ponto como separador decimal e número (não texto) no preço. Não invente itens e não omita nenhum.';
-  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
-    method: "POST", signal: TO(120000),
-    headers: {"content-type": "application/json", "x-goog-api-key": key},
-    body: JSON.stringify({contents: [{role: "user", parts: [{inlineData: {mimeType: "application/pdf", data: dados}}, {text: prompt}]}], generationConfig: {responseMimeType: "application/json", maxOutputTokens: 32768}})
-  });
-  const d = await r.json();
-  if(d.error) throw new Error(d.error.message);
-  const txt = d.candidates[0].content.parts.map(p => p.text || "").join("").replace(/^```json|```$/g, "").trim();
+function parseLinhas(txt){
   const vistos = {}, arr = [];
-  JSON.parse(txt).forEach(x => {
-    const produto = String(x.produto || "").trim(), preco = parseFloat(String(x.preco).replace(",", "."));
+  txt.split("\n").forEach(l => {
+    l = l.replace(/^[-*•\s]+/, "").trim();
+    const i = l.lastIndexOf("|"); if(i < 1) return;
+    const produto = l.slice(0, i).trim().replace(/^\*+|\*+$/g, "");
+    let n = l.slice(i + 1).replace(/[^0-9.,]/g, ""); if(n.includes(",")) n = n.replace(/\./g, "").replace(",", ".");
+    const preco = parseFloat(n);
     if(produto && isFinite(preco) && preco >= 0){ const k = norm(produto); if(vistos[k] == null){ vistos[k] = arr.length; arr.push({produto: produto, preco: preco}); } else arr[vistos[k]] = {produto: produto, preco: preco}; }
   });
-  if(!arr.length) throw new Error("Não encontrei produtos nesse PDF.");
   return arr;
+}
+async function importarPrecos(file, onProg){
+  const key = localStorage.getItem("oto_key") || "";
+  if(!key || key.startsWith("sk-ant")) throw new Error("Preciso da chave do Gemini para ler o PDF.");
+  if(file.size > 18 * 1024 * 1024) throw new Error("O PDF é grande demais (máximo 18 MB).");
+  const dados = b64(new Uint8Array(await file.arrayBuffer()));
+  const prompt = "Leia este PDF de lista de preços e liste TODOS os produtos com o preço unitário em reais. Escreva uma linha por produto, exatamente neste formato: nome completo do produto, com tamanho ou volume|preço. Use ponto como separador decimal no preço (exemplo: Coca-Cola 2 L|9.50). Não escreva cabeçalho, títulos, comentários nem markdown. Não invente itens e não omita nenhum.";
+  let ultimo = null;
+  for(const modelo of ["gemini-flash-lite-latest", "gemini-flash-latest"]){
+    const ctl = new AbortController(); let wd = null;
+    const arm = () => { clearTimeout(wd); wd = setTimeout(() => ctl.abort(), 60000); };
+    try{
+      arm();
+      let acc = "";
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + modelo + ":streamGenerateContent?alt=sse", {
+        method: "POST", signal: ctl.signal,
+        headers: {"content-type": "application/json", "x-goog-api-key": key},
+        body: JSON.stringify({contents: [{role: "user", parts: [{inlineData: {mimeType: "application/pdf", data: dados}}, {text: prompt}]}], generationConfig: {maxOutputTokens: 32768}})
+      });
+      if(!r.ok){ let m = "erro " + r.status; try{ const d = await r.json(); m = (d.error && d.error.message) || m; }catch(e){} throw new Error(m); }
+      const rd = r.body.getReader(), dec = new TextDecoder(); let buf = "";
+      for(;;){
+        const {done, value} = await rd.read(); if(done) break;
+        arm();
+        buf += dec.decode(value, {stream: true});
+        let i;
+        while((i = buf.indexOf("\n")) >= 0){
+          const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if(ln.startsWith("data:")){
+            try{ const j = JSON.parse(ln.slice(5)); const ps = j.candidates && j.candidates[0] && j.candidates[0].content && j.candidates[0].content.parts; if(ps) ps.forEach(pt => { acc += pt.text || ""; }); }catch(e){}
+          }
+        }
+        if(onProg) onProg(acc.split("\n").filter(x => x.includes("|")).length);
+      }
+      const arr = parseLinhas(acc);
+      if(arr.length) return arr;
+      ultimo = new Error("Não encontrei produtos nesse PDF.");
+    }catch(e){
+      ultimo = (e && e.name === "AbortError") ? new Error("O Gemini ficou sem responder. Tente de novo em instantes.") : e;
+    }finally{ clearTimeout(wd); }
+  }
+  throw ultimo || new Error("Falha ao ler o PDF.");
 }
 const dp = document.getElementById("dp");
 function renderDist(){
@@ -801,11 +834,14 @@ document.getElementById("dpclose").onclick = () => dp.classList.remove("show");
 document.getElementById("dpbtn").onclick = () => document.getElementById("dpf").click();
 document.getElementById("dpf").onchange = async e => {
   const f = e.target.files && e.target.files[0]; if(!f) return;
-  const l = document.getElementById("dpl"); l.innerHTML = "";
-  const sp = document.createElement("span"); sp.className = "spin"; l.appendChild(sp); l.appendChild(document.createTextNode("Lendo o PDF, pode levar um minuto…"));
-  try{ precos = await importarPrecos(f); saveDist(); renderDist(); say("Lista de preços carregada: " + precos.length + " produtos."); }
-  catch(err){ renderDist(); l.textContent = "Erro: " + ((err && err.message) || err); }
-  e.target.value = "";
+  const l = document.getElementById("dpl"), btn = document.getElementById("dpbtn"); l.innerHTML = "";
+  const sp = document.createElement("span"); sp.className = "spin"; const tn = document.createTextNode("Enviando o PDF ao Gemini…");
+  l.appendChild(sp); l.appendChild(tn); btn.disabled = true;
+  try{
+    precos = await importarPrecos(f, n => { tn.nodeValue = "Lendo o PDF… " + n + " produtos lidos"; });
+    saveDist(); renderDist(); say("Lista de preços carregada: " + precos.length + " produtos.");
+  }catch(err){ renderDist(); l.textContent = "Erro: " + ((err && err.message) || err); }
+  btn.disabled = false; e.target.value = "";
 };
 document.getElementById("dpfc").onclick = async () => { const msg = await fecharSessao(); renderDist(); dp.classList.remove("show"); say(msg); entregar(msg); };
 
