@@ -9,7 +9,7 @@
   html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
   canvas{position:fixed;inset:0;width:100%;height:100%}
   #name{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:0;right:0;text-align:center;font-size:20px;font-weight:300;letter-spacing:.35em;color:#9fb3c8;pointer-events:none}
-  #cfg{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:44px;height:44px;background:none;border:0;color:#6b7c8f;font-size:24px}
+  #cfg,#chatbtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:44px;height:44px;background:none;border:0;color:#6b7c8f;font-size:24px}
   #txt{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:0 28px;text-align:center;font-size:17px;line-height:1.45;color:#cfd8e3;max-height:26vh;overflow-y:auto;pointer-events:none}
   #box{display:none;position:fixed;inset:0;background:rgba(0,0,0,.94);align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
   #box.show{display:flex}
@@ -61,15 +61,15 @@
   #updbtn.new{background:#2b6cb0;color:#fff;animation:glow 1.4s ease-in-out infinite}
   #tema{position:fixed;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);left:14px;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.06);border:1px solid #243140;color:#cfd8e3;font-size:20px;z-index:3}
   #updbtn{flex:none;background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:9px 12px;font-size:14px}
-  html.light,html.light body{background:#fff;color:#111}
-  html.light #name,html.light #cfg,html.light #menu,html.light #hp h2,html.light #hpx{color:#5b6b7c}
+  html.light,html.light body{background:var(--lbg,#fff);color:#111}
+  html.light #name,html.light #cfg,html.light #chatbtn,html.light #menu,html.light #hp h2,html.light #hpx{color:#5b6b7c}
   html.light #txt{color:#222}
   html.light #box{background:rgba(255,255,255,.96)}
   html.light #box p{color:#5b6b7c}
   html.light #box input{background:#f3f5f8;color:#111;border-color:#cfd6de}
   html.light #save{background:#111;color:#fff}
   html.light #close{background:#e6eaf0;color:#222}
-  html.light #hp{background:#fff}
+  html.light #hp,html.light #dp,html.light #cp{background:var(--lbg,#fff)}
   html.light #hp h3{color:#7a8795}
   html.light .card{background:#f4f6f9;border-color:#e1e6ec}
   html.light .row{border-color:#e1e6ec}
@@ -85,12 +85,36 @@
   html.light #chip{background:rgba(0,0,0,.04);color:#5b6b7c;border-color:#cfd6de}
   html.light #chip.on{color:#1f6fe0;border-color:#2f8cff}
   html.light #tema{background:rgba(0,0,0,.05);border-color:#cfd6de;color:#333}
+  #dp,#cp{display:none;position:fixed;inset:0;background:#000;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 14px);box-sizing:border-box;z-index:6}
+  #dp.show,#cp.show{display:flex}
+  #dp h2,#cp h2{font-weight:300;letter-spacing:.35em;font-size:18px;margin:0;color:#9fb3c8}
+  #dpclose,#cpx{background:none;border:0;color:#9fb3c8;font-size:22px;padding:6px 10px}
+  .rg{width:130px;accent-color:#2b6cb0;flex:none}
+  #dpt{flex:1;overflow-y:auto;min-height:0;margin-bottom:10px}
+  .srow{display:flex;gap:8px;align-items:center;padding:10px 14px;border-top:1px solid #1d2733;font-size:14px;color:#cfd8e3}
+  .srow:first-child{border-top:0}
+  .srow .n{flex:1;min-width:0}
+  .srow small{display:block;color:#6b7c8f;font-size:11.5px;margin-top:2px}
+  .srow button{background:none;border:0;color:#ffb4ab;font-size:18px;padding:4px 8px}
+  #dpv{max-height:30vh;overflow-y:auto;font-size:13px;color:#9fb3c8;padding:6px 14px}
+  #dp summary{color:#9fb3c8;font-size:13px;padding:8px 4px}
+  #dp .row button,#dpfc,#cp #csend{border:0;border-radius:10px;padding:10px 14px;font-size:14px;background:#1a2430;color:#cfd8e3}
+  #dpfc{background:#2b6cb0;color:#fff;width:100%;padding:14px;font-size:15px;border-radius:12px}
+  #cp #csend{background:#2b6cb0;color:#fff}
+  #clog{flex:1;overflow-y:auto;min-height:0;padding:4px 0}
+  #cin{display:flex;gap:8px;margin-top:8px}
+  #ctxt{flex:1;min-width:0;padding:13px 14px;border-radius:14px;border:1px solid #243140;background:#0b1118;color:#fff;font-size:16px}
+  .cvl{display:flex;align-items:center;gap:8px;color:#9fb3c8;font-size:13px}
+  html.light #dp h2,html.light #cp h2,html.light #dpclose,html.light #cpx,html.light .cvl{color:#5b6b7c}
+  html.light .srow{border-color:#e1e6ec;color:#222}
+  html.light #dp .row button{background:#e6eaf0;color:#222}
+  html.light #ctxt{background:#f4f6f9;color:#111;border-color:#cfd6de}
 </style>
 </head>
 <body>
 <canvas id="c"></canvas>
 <div id="name">OTO</div>
-<button id="cfg" aria-label="Configurações">⚙</button>
+<button id="chatbtn" aria-label="Chat de texto">✎</button>
 <button id="tema" aria-label="Modo claro ou escuro">☀</button>
 <button id="chip">○ Segundo plano: desligado</button>
 <div id="isl" onclick="this.classList.remove('open')"></div>
@@ -104,12 +128,30 @@
     <div class="row"><div><b>Mãos livres</b><small>Escuta sozinho depois de responder</small></div><input type="checkbox" class="sw" id="hf"></div>
     <div class="row"><div><b>Voz do Oto</b><small>Voz natural do Gemini</small></div><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
     <div class="row"><div><b>Modo claro</b><small>Fundo branco em vez de preto</small></div><input type="checkbox" class="sw" id="lt"></div>
+    <div class="row" id="lumrow" style="display:none"><div><b>Claridade</b><small>Quão claro fica o fundo</small></div><input type="range" class="rg" id="lum" min="0" max="100"></div>
+    <div class="row"><div><b>Volume do Oto</b><small>Volume da voz (junto com o do celular)</small></div><input type="range" class="rg" id="vol" min="0" max="100"></div>
+    <div class="row"><div><b>Distribuidora</b><small>Lista de preços, saídas do dia e PDF</small></div><button id="distbtn">Abrir</button></div>
     <div class="row"><div><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
     <div class="row"><div><b>Atualização</b><small id="updtxt">Versão do app</small></div><button id="updbtn">Buscar</button></div>
   </div>
   <h3>Conversa</h3>
   <div id="log"></div>
   <button id="clr">Apagar memória e histórico</button>
+</div>
+<div id="dp">
+  <div class="hd"><h2>DISTRIBUIDORA</h2><button id="dpclose" aria-label="Fechar">✕</button></div>
+  <div class="card"><div class="row"><div><b>Lista de preços</b><small id="dpl">Nenhuma lista enviada ainda</small></div><button id="dpbtn">Enviar PDF</button></div></div>
+  <input type="file" id="dpf" accept="application/pdf" style="display:none">
+  <h3>Saídas da sessão</h3>
+  <div id="dpt" class="card"></div>
+  <div class="row" style="padding:6px 4px;border:0"><b id="dpt2" style="font-size:16px">Total do dia: R$ 0,00</b></div>
+  <button id="dpfc">Fechar sessão e gerar PDF</button>
+  <details><summary>Ver lista de preços</summary><div id="dpv"></div></details>
+</div>
+<div id="cp">
+  <div class="hd"><h2>CHAT</h2><label class="cvl">Ler em voz alta <input type="checkbox" class="sw" id="cv"></label><button id="cpx" aria-label="Fechar">✕</button></div>
+  <div id="clog"></div>
+  <div id="cin"><input id="ctxt" type="text" placeholder="Escreva para o Oto…" autocomplete="off"><button id="csend">Enviar</button></div>
 </div>
 <div id="box">
   <div>
@@ -196,11 +238,18 @@ function dot(x,y,z,s,a){
 }
 
 let light = false; try{ light = localStorage.getItem("oto_tema") === "light"; }catch(e){}
+let vol = 1, lum = 100;
+try{ const v = parseFloat(localStorage.getItem("oto_vol")); if(!isNaN(v)) vol = Math.min(1, Math.max(0, v)); const l = parseInt(localStorage.getItem("oto_lum"), 10); if(!isNaN(l)) lum = Math.min(100, Math.max(0, l)); }catch(e){}
+function aplicarLum(){
+  document.documentElement.style.setProperty("--lbg", "hsl(0 0% " + (78 + lum * 0.22) + "%)");
+  const r = document.getElementById("lumrow"); if(r) r.style.display = light ? "flex" : "none";
+}
 function aplicarTema(){
   document.documentElement.classList.toggle("light", light);
   const m = document.querySelector('meta[name="theme-color"]'); if(m) m.content = light ? "#ffffff" : "#000000";
   const b = document.getElementById("tema"); if(b) b.textContent = light ? "☾" : "☀";
   const w = document.getElementById("lt"); if(w) w.checked = light;
+  aplicarLum();
 }
 function setTema(v){ light = v; try{ localStorage.setItem("oto_tema", v ? "light" : "dark"); }catch(e){} aplicarTema(); }
 let t = 0, state = "idle", en = .15, barAmp = .08;
@@ -358,22 +407,34 @@ async function callModel(key){
 
 const TO = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
 let askId = 0;
+function entregar(texto){
+  if(document.getElementById("cp").classList.contains("show") && !chatVoice){ setState("idle"); say(texto); }
+  else speak(texto);
+}
 async function ask(q){
-  const key = localStorage.getItem("oto_key");
-  if(!key){ setState("idle"); say("Toque na engrenagem e cole a sua chave da API."); return; }
-  say("Pesquisando…");
+  const my = ++askId;
   hist.push({role:"user", content:q});
   while(hist.length > 40) hist.splice(0,2);
-  const my = ++askId;
-  const wd = setTimeout(() => { if(askId === my && state === "thinking"){ askId++; hist.pop(); setState("idle"); say("Demorou demais para responder. Toque e pergunte de novo."); } }, 40000);
+  if(state === "idle") setState("thinking");
+  renderChat();
+  let loc = null; try{ loc = handleLocal(q); }catch(e){ loc = null; }
+  if(loc !== null){
+    let texto; try{ texto = await Promise.resolve(loc); }catch(e){ texto = "Deu erro ao processar isso: " + ((e && e.message) || e); }
+    if(askId !== my) return;
+    hist.push({role:"assistant", content:texto}); persist(); renderChat(); entregar(texto); return;
+  }
+  const key = localStorage.getItem("oto_key");
+  if(!key){ hist.pop(); setState("idle"); renderChat(); say("Abra o menu ☰ → Ajustes e cole a sua chave da API."); return; }
+  say("Pesquisando…");
+  const wd = setTimeout(() => { if(askId === my && state === "thinking"){ askId++; hist.pop(); setState("idle"); renderChat(); say("Demorou demais para responder. Toque e pergunte de novo."); } }, 40000);
   try{
     const a = runActions(await callModel(key));
     if(askId !== my) return;
-    hist.push({role:"assistant", content:a}); persist();
-    speak(a);
+    hist.push({role:"assistant", content:a}); persist(); renderChat();
+    entregar(a);
   }catch(err){
     if(askId !== my) return;
-    hist.pop(); setState("idle");
+    hist.pop(); setState("idle"); renderChat();
     say(/quota/i.test(err.message) ? "O limite grátis do Gemini acabou por agora. Tente mais tarde." : "Não consegui responder agora. Toque e tente de novo.");
   }finally{ clearTimeout(wd); }
 }
@@ -425,7 +486,7 @@ async function geminiVoice(text, key){
 function playBlob(blob, onStart){
   return new Promise((res, rej) => {
     const url = URL.createObjectURL(blob), a = new Audio(url);
-    curAudio = a;
+    curAudio = a; a.volume = vol;
     a.onplaying = onStart;
     a.onended = () => { URL.revokeObjectURL(url); res(); };
     a.onerror = () => rej(new Error("audio"));
@@ -450,11 +511,11 @@ async function speak(a){
     setState("speaking");
     try{
       if(native){
-        await TTS.speak({text:a, lang:"pt-BR", rate:0.93, pitch:1.0, volume:1.0});
+        await TTS.speak({text:a, lang:"pt-BR", rate:0.93, pitch:1.0, volume:vol});
       }else if(window.speechSynthesis){
         await new Promise(res => {
           const u = new SpeechSynthesisUtterance(a);
-          u.lang = "pt-BR"; u.rate = 0.95;
+          u.lang = "pt-BR"; u.rate = 0.95; u.volume = vol;
           const v = speechSynthesis.getVoices().find(v => v.lang.replace("_","-") === "pt-BR");
           if(v) u.voice = v;
           u.onend = u.onerror = res;
@@ -493,7 +554,7 @@ const bgEl = document.getElementById("bg"), chip = document.getElementById("chip
 if(!BG) chip.style.display = "none";
 function bgUi(on){ bgEl.checked = on; chip.classList.toggle("on", on); chip.textContent = on ? "● Segundo plano: ligado" : "○ Segundo plano: desligado"; }
 function bgSync(){ if(BG) BG.status().then(st => bgUi(!!st.running)).catch(() => {}); }
-function bgArgs(){ return {key: localStorage.getItem("oto_key") || "", facts: facts.join("; "), voz: VOZES[genero]}; }
+function bgArgs(){ return {key: localStorage.getItem("oto_key") || "", facts: facts.join("; "), voz: VOZES[genero], vol: vol}; }
 async function setBg(want){
   if(!BG){ bgUi(false); hp.classList.remove("show"); say("Esta versão do app não tem o modo segundo plano."); return; }
   try{
@@ -509,7 +570,7 @@ async function setBg(want){
 }
 bgEl.onchange = () => setBg(bgEl.checked);
 chip.onclick = () => setBg(!chip.classList.contains("on"));
-document.getElementById("keybtn").onclick = () => { hp.classList.remove("show"); document.getElementById("cfg").click(); };
+document.getElementById("keybtn").onclick = () => { hp.classList.remove("show"); openKey(); };
 bgSync();
 const vz = document.getElementById("vz");
 vz.onchange = () => { genero = vz.value; try{ localStorage.setItem("oto_voz", genero); }catch(e){} if(BG && chip.classList.contains("on")) BG.start(bgArgs()).catch(() => {}); stopTalking(); hp.classList.remove("show"); speak("Oi, eu sou o Oto. Essa é a minha voz."); };
@@ -521,6 +582,259 @@ hf.onchange = () => {
   if(handsfree){ hp.classList.remove("show"); if(state === "idle") setTimeout(() => native ? listenNative() : listen(), 300); }
 };
 document.getElementById("clr").onclick = () => { hist = []; facts = []; persist(); renderLog(); say("Memória e histórico apagados."); };
+
+/* ---------- Distribuidora: lista de preços, saídas do dia e PDF ---------- */
+const BRL = n => (Number(n) || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"}).replace(/\u00a0/g, " ");
+const fq = n => String(n).replace(".", ",");
+let precos = [], saidas = [];
+try{ precos = JSON.parse(localStorage.getItem("oto_precos") || "[]"); saidas = JSON.parse(localStorage.getItem("oto_saidas") || "[]"); }catch(e){}
+function saveDist(){ try{ localStorage.setItem("oto_precos", JSON.stringify(precos, (k, v) => k === "_t" ? undefined : v)); localStorage.setItem("oto_saidas", JSON.stringify(saidas)); }catch(e){} }
+const totalDia = () => Math.round(saidas.reduce((a, x) => a + x.total, 0) * 100) / 100;
+function norm(t){
+  t = String(t).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  t = t.replace(/(\d+)[.,](\d+)\s*(litros?|lts?|l)\b/g, "$1.$2l").replace(/(\d+)\s*(litros?|lts?|l)\b/g, "$1l")
+       .replace(/(\d+)\s*(mililitros?|ml)\b/g, "$1ml").replace(/(\d+)\s*(quilos?|kgs?|kg)\b/g, "$1kg").replace(/(\d+)\s*(gramas?|gr|g)\b/g, "$1g");
+  return t.replace(/[^a-z0-9. ]+/g, " ").replace(/\s+/g, " ").trim();
+}
+const STOP = new Set(["de","da","do","das","dos","a","o","as","os","e","com","para","pra","no","na","um","uma"]);
+const NUM = {um:1, uma:1, dois:2, duas:2, tres:3, quatro:4, cinco:5, seis:6, sete:7, oito:8, nove:9, dez:10, onze:11, doze:12, quinze:15, vinte:20};
+function toks(t){
+  return norm(t).split(" ").map(w => w.replace(/^\.+|\.+$/g, "")).filter(w => w && !STOP.has(w))
+    .map(w => (w.length > 3 && w.endsWith("s") && !/\d/.test(w)) ? w.slice(0, -1) : w);
+}
+function acharProd(consulta){
+  const q = toks(consulta);
+  if(!q.length || !precos.length) return {lista: []};
+  const lista = precos.map(p => {
+    const pt = p._t || (p._t = toks(p.produto));
+    let hit = 0;
+    q.forEach(w => { if(pt.includes(w) || pt.some(x => x.length > 3 && w.length > 3 && (x.startsWith(w) || w.startsWith(x)))) hit++; });
+    const extra = pt.filter(x => !q.includes(x)).length;
+    return {p: p, s: hit / q.length - 0.04 * extra, hit: hit, ex: extra};
+  }).filter(x => x.hit === q.length).sort((a, b) => b.s - a.s);
+  return {lista: lista};
+}
+const unico = l => l.length === 1 || (l.length > 1 && l[0].ex === 0 && l[1].ex > 0);
+function parseSaida(q){
+  const t = norm(q).replace(/^(ola oto|oi oto|oto)\s+/, "");
+  const m = /^(saiu|sairam|vendi|vendeu|venda de|venda|saida de|saida|anota|anotar|anote|registra|registrar|registre|adiciona|adicionar|adicione)\s+(.*)$/.exec(t);
+  if(!m) return null;
+  return m[2].split(/\s*(?:,| e | mais )\s*/).filter(Boolean).map(pt => {
+    const w = pt.trim().split(" "); let qtd = 1, resto = w;
+    if(/^\d+([.,]\d+)?$/.test(w[0])){ qtd = parseFloat(w[0].replace(",", ".")); resto = w.slice(1); }
+    else if(NUM[w[0]] != null){ qtd = NUM[w[0]]; resto = w.slice(1); }
+    return {qtd: qtd, nome: resto.join(" ")};
+  });
+}
+function registrarSaidas(itens){
+  const ok = [], falhas = [];
+  for(const it of itens){
+    if(!it.nome){ falhas.push("Faltou dizer o produto."); continue; }
+    if(!(it.qtd > 0)){ falhas.push("A quantidade de " + it.nome + " não ficou clara."); continue; }
+    const r = acharProd(it.nome);
+    if(!r.lista.length){ falhas.push("Não achei " + it.nome + " na lista de preços."); continue; }
+    if(!unico(r.lista)){ falhas.push(it.nome + " pode ser: " + r.lista.slice(0, 4).map(x => x.p.produto).join(", ") + ". Diga o nome completo."); continue; }
+    ok.push({p: r.lista[0].p, qtd: it.qtd});
+  }
+  if(falhas.length) return falhas.join(" ") + " Não anotei nada.";
+  const hora = new Date().toLocaleTimeString("pt-BR", {hour:"2-digit", minute:"2-digit"});
+  const linhas = ok.map(o => {
+    const total = Math.round(o.qtd * o.p.preco * 100) / 100;
+    saidas.push({t: Date.now(), hora: hora, produto: o.p.produto, qtd: o.qtd, preco: o.p.preco, total: total});
+    return fq(o.qtd) + " " + o.p.produto + " (" + BRL(total) + ")";
+  });
+  saveDist();
+  try{ showIsland("Anotado", linhas.join(" · ") + " · Total do dia " + BRL(totalDia())); }catch(e){}
+  return "Anotado: " + linhas.join("; ") + ". Total do dia: " + BRL(totalDia()) + ".";
+}
+function resumoDia(){
+  if(!saidas.length) return "Ainda não há saídas anotadas nesta sessão.";
+  const ag = {}; saidas.forEach(s => { ag[s.produto] = (ag[s.produto] || 0) + s.total; });
+  const top = Object.keys(ag).sort((a, b) => ag[b] - ag[a]).slice(0, 3).map(k => k + " " + BRL(ag[k])).join(", ");
+  return "Nesta sessão são " + saidas.length + " lançamentos, total de " + BRL(totalDia()) + ". Maiores valores: " + top + ".";
+}
+function desfazer(){
+  const s = saidas.pop(); if(!s) return "Não há nada para desfazer.";
+  saveDist(); return "Desfeito: " + fq(s.qtd) + " " + s.produto + ". Total do dia: " + BRL(totalDia()) + ".";
+}
+function abrirSessao(){
+  if(saidas.length) return "A sessão já está aberta, com " + saidas.length + " lançamentos e total de " + BRL(totalDia()) + ".";
+  if(!precos.length) return "Sessão aberta. Antes de anotar saídas, envie o PDF de preços em Menu, Distribuidora.";
+  return "Sessão aberta com " + precos.length + " produtos na lista. Pode dizer, por exemplo: saiu 2 Coca-Cola 2 litros.";
+}
+function handleLocal(q){
+  const t = norm(q).replace(/^(ola oto|oi oto|oto)\s+/, "");
+  if(/fech(ar|a|e)\s+(a\s+)?sessao/.test(t)) return fecharSessao();
+  if(/(abrir|abre|abra|iniciar|inicia|inicie|nova)\s+(a\s+|uma\s+)?(sessao|tabela)/.test(t)) return abrirSessao();
+  if(/quanto\s+(ja\s+)?(saiu|vendeu|vendi|deu)|resumo\s+do\s+dia|total\s+do\s+dia/.test(t)) return resumoDia();
+  if(/(desfaz|desfazer|apaga|apagar|cancela|cancelar|remove|remover|tira|tirar)\s+(a\s+|o\s+)?(ultim|anterior)/.test(t)) return desfazer();
+  const it = parseSaida(q);
+  if(it){
+    if(!precos.length) return "Antes de anotar saídas preciso da lista de preços. Abra o menu, toque em Distribuidora e envie o PDF.";
+    return registrarSaidas(it);
+  }
+  const pm = /(?:qual\s+(?:e\s+)?o\s+)?(?:preco|valor)\s+(?:d[aeo]s?\s+)?(.+)$|quanto\s+(?:custa|e)\s+(?:a\s+|o\s+|um\s+|uma\s+)?(.+)$/.exec(t);
+  if(pm && precos.length){
+    const r = acharProd(pm[1] || pm[2]);
+    if(unico(r.lista)) return r.lista[0].p.produto + " custa " + BRL(r.lista[0].p.preco) + ".";
+    if(r.lista.length > 1) return "Encontrei mais de um: " + r.lista.slice(0, 4).map(x => x.p.produto).join(", ") + ".";
+  }
+  return null;
+}
+function b64(u8){ let s = ""; for(let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function montarPdf(lista, data){
+  const W = 595, H = 842, M = 40, pages = [];
+  let c = "", y = 0;
+  const E = s => String(s).replace(/\u00a0/g, " ").split("").map(ch => ch.charCodeAt(0) > 255 ? "?" : ch).join("").replace(/([\\()])/g, "\\$1");
+  const T = (f, sz, x, yy, s) => { c += "BT /F" + f + " " + sz + " Tf " + x + " " + yy + " Td (" + E(s) + ") Tj ET\n"; };
+  const L = (x1, yy, x2) => { c += "0.6 w " + x1 + " " + yy + " m " + x2 + " " + yy + " l S\n"; };
+  const cab = () => { T(2, 9, M, y, "Hora"); T(2, 9, 90, y, "Produto"); T(2, 9, 345, y, "Qtd"); T(2, 9, 400, y, "Unitário"); T(2, 9, 485, y, "Total"); y -= 4; L(M, y, W - M); y -= 14; };
+  const nova = primeira => {
+    if(c) pages.push(c);
+    c = ""; y = H - M;
+    if(primeira){ T(2, 18, M, y, "Distribuidora - Saídas do dia"); y -= 20; T(1, 10, M, y, data.toLocaleString("pt-BR") + "   |   " + lista.length + " lançamentos"); y -= 26; }
+    cab();
+  };
+  const cortar = (s, n) => s.length > n ? s.slice(0, n - 1) + "." : s;
+  nova(true);
+  lista.forEach(s => {
+    if(y < 70) nova(false);
+    T(1, 9, M, y, s.hora); T(1, 9, 90, y, cortar(s.produto, 44)); T(1, 9, 345, y, fq(s.qtd)); T(1, 9, 400, y, BRL(s.preco)); T(1, 9, 485, y, BRL(s.total));
+    y -= 15;
+  });
+  const ag = {}; lista.forEach(s => { const a = ag[s.produto] || (ag[s.produto] = {q: 0, v: 0}); a.q += s.qtd; a.v += s.total; });
+  if(y < 120) nova(false);
+  y -= 10; L(M, y, W - M); y -= 20; T(2, 11, M, y, "Resumo por produto"); y -= 18;
+  Object.keys(ag).forEach(k => {
+    if(y < 70){ nova(false); }
+    T(1, 9, 90, y, cortar(k, 44)); T(1, 9, 345, y, fq(Math.round(ag[k].q * 1000) / 1000)); T(1, 9, 485, y, BRL(ag[k].v)); y -= 15;
+  });
+  if(y < 80) nova(false);
+  y -= 8; L(M, y, W - M); y -= 22;
+  T(2, 13, M, y, "TOTAL GERAL: " + BRL(Math.round(lista.reduce((a, s) => a + s.total, 0) * 100) / 100));
+  pages.push(c);
+  const n = pages.length, objs = [];
+  objs[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+  objs[2] = "<< /Type /Pages /Kids [" + pages.map((_, i) => (5 + i * 2) + " 0 R").join(" ") + "] /Count " + n + " >>";
+  objs[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objs[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+  pages.forEach((p, i) => {
+    const pg = 5 + i * 2, ct = pg + 1;
+    const rodape = "BT /F1 8 Tf " + (W / 2 - 30) + " 24 Td (" + E("Página " + (i + 1) + " de " + n) + ") Tj ET\n";
+    const corpo = p + rodape;
+    objs[pg] = "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 " + W + " " + H + "] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents " + ct + " 0 R >>";
+    objs[ct] = "<< /Length " + corpo.length + " >>\nstream\n" + corpo + "endstream";
+  });
+  let out = "%PDF-1.4\n"; const off = [];
+  for(let i = 1; i < objs.length; i++){ off[i] = out.length; out += i + " 0 obj\n" + objs[i] + "\nendobj\n"; }
+  const xr = out.length;
+  out += "xref\n0 " + objs.length + "\n0000000000 65535 f \n" + off.slice(1).map(o => String(o).padStart(10, "0") + " 00000 n \n").join("");
+  out += "trailer\n<< /Size " + objs.length + " /Root 1 0 R >>\nstartxref\n" + xr + "\n%%EOF";
+  const u8 = new Uint8Array(out.length); for(let i = 0; i < out.length; i++) u8[i] = out.charCodeAt(i) & 255;
+  return u8;
+}
+async function salvarPdf(nome, u8){
+  try{
+    const P = native && Cap.Plugins && Cap.Plugins.OtoBg;
+    if(P && P.savePdf){
+      try{ await P.requestNotif(); }catch(e){}
+      await P.savePdf({name: nome, data: b64(u8)});
+      return {ok: true, aviso: "O arquivo está na pasta Downloads e avisei por notificação. Toque nela para abrir."};
+    }
+    if(native) return {ok: false, erro: "Esta versão do app não consegue salvar arquivos."};
+    const url = URL.createObjectURL(new Blob([u8], {type: "application/pdf"}));
+    const a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 20000);
+    return {ok: true, aviso: "O download do PDF começou."};
+  }catch(e){ return {ok: false, erro: String((e && e.message) || e)}; }
+}
+async function fecharSessao(){
+  if(!saidas.length) return "Não há nenhuma saída anotada nesta sessão, então não gerei o PDF.";
+  const ag = new Date(), p2 = x => String(x).padStart(2, "0");
+  const nome = "Distribuidora_" + ag.getFullYear() + "-" + p2(ag.getMonth() + 1) + "-" + p2(ag.getDate()) + "_" + p2(ag.getHours()) + p2(ag.getMinutes()) + ".pdf";
+  const r = await salvarPdf(nome, montarPdf(saidas, ag));
+  if(!r.ok) return "Não consegui salvar o PDF, e mantive as saídas anotadas. " + r.erro;
+  const n = saidas.length, tot = totalDia();
+  try{ const arq = JSON.parse(localStorage.getItem("oto_sessoes") || "[]"); arq.push({nome: nome, data: ag.toISOString(), total: tot, itens: saidas}); localStorage.setItem("oto_sessoes", JSON.stringify(arq.slice(-10))); }catch(e){}
+  saidas = []; saveDist();
+  return "Sessão fechada. Gerei o PDF com " + n + " lançamentos, total de " + BRL(tot) + ". " + r.aviso;
+}
+async function importarPrecos(file){
+  const key = localStorage.getItem("oto_key") || "";
+  if(!key || key.startsWith("sk-ant")) throw new Error("Preciso da chave do Gemini para ler o PDF.");
+  const dados = b64(new Uint8Array(await file.arrayBuffer()));
+  const prompt = 'Leia este PDF de lista de preços e extraia TODOS os produtos com o preço unitário em reais. Responda somente com um JSON no formato [{"produto":"nome completo exatamente como está no PDF, com tamanho ou volume","preco":9.5}]. Use ponto como separador decimal e número (não texto) no preço. Não invente itens e não omita nenhum.';
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent", {
+    method: "POST", signal: TO(120000),
+    headers: {"content-type": "application/json", "x-goog-api-key": key},
+    body: JSON.stringify({contents: [{role: "user", parts: [{inlineData: {mimeType: "application/pdf", data: dados}}, {text: prompt}]}], generationConfig: {responseMimeType: "application/json", maxOutputTokens: 32768}})
+  });
+  const d = await r.json();
+  if(d.error) throw new Error(d.error.message);
+  const txt = d.candidates[0].content.parts.map(p => p.text || "").join("").replace(/^```json|```$/g, "").trim();
+  const vistos = {}, arr = [];
+  JSON.parse(txt).forEach(x => {
+    const produto = String(x.produto || "").trim(), preco = parseFloat(String(x.preco).replace(",", "."));
+    if(produto && isFinite(preco) && preco >= 0){ const k = norm(produto); if(vistos[k] == null){ vistos[k] = arr.length; arr.push({produto: produto, preco: preco}); } else arr[vistos[k]] = {produto: produto, preco: preco}; }
+  });
+  if(!arr.length) throw new Error("Não encontrei produtos nesse PDF.");
+  return arr;
+}
+const dp = document.getElementById("dp");
+function renderDist(){
+  document.getElementById("dpl").textContent = precos.length ? precos.length + " produtos na lista" : "Nenhuma lista enviada ainda";
+  const t = document.getElementById("dpt"); t.innerHTML = "";
+  if(!saidas.length){ const d = document.createElement("div"); d.className = "srow"; d.textContent = "Nenhuma saída anotada. Diga: saiu 2 Coca-Cola 2 litros."; t.appendChild(d); }
+  saidas.forEach((s, i) => {
+    const r = document.createElement("div"); r.className = "srow";
+    const n = document.createElement("div"); n.className = "n"; n.textContent = fq(s.qtd) + " × " + s.produto;
+    const sm = document.createElement("small"); sm.textContent = s.hora + " · " + BRL(s.total); n.appendChild(sm);
+    const b = document.createElement("button"); b.textContent = "✕"; b.onclick = () => { saidas.splice(i, 1); saveDist(); renderDist(); };
+    r.appendChild(n); r.appendChild(b); t.appendChild(r);
+  });
+  document.getElementById("dpt2").textContent = "Total do dia: " + BRL(totalDia());
+  const v = document.getElementById("dpv"); v.innerHTML = "";
+  precos.forEach(p => { const d = document.createElement("div"); d.textContent = p.produto + " - " + BRL(p.preco); v.appendChild(d); });
+}
+document.getElementById("distbtn").onclick = () => { hp.classList.remove("show"); renderDist(); dp.classList.add("show"); };
+document.getElementById("dpclose").onclick = () => dp.classList.remove("show");
+document.getElementById("dpbtn").onclick = () => document.getElementById("dpf").click();
+document.getElementById("dpf").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; if(!f) return;
+  const l = document.getElementById("dpl"); l.innerHTML = "";
+  const sp = document.createElement("span"); sp.className = "spin"; l.appendChild(sp); l.appendChild(document.createTextNode("Lendo o PDF, pode levar um minuto…"));
+  try{ precos = await importarPrecos(f); saveDist(); renderDist(); say("Lista de preços carregada: " + precos.length + " produtos."); }
+  catch(err){ renderDist(); l.textContent = "Erro: " + ((err && err.message) || err); }
+  e.target.value = "";
+};
+document.getElementById("dpfc").onclick = async () => { const msg = await fecharSessao(); renderDist(); dp.classList.remove("show"); say(msg); entregar(msg); };
+
+/* ---------- Chat de texto ---------- */
+const cp = document.getElementById("cp");
+let chatVoice = false; try{ chatVoice = localStorage.getItem("oto_cv") === "1"; }catch(e){}
+function renderChat(){
+  const el = document.getElementById("clog"); if(!el) return;
+  el.innerHTML = "";
+  const itens = hist.length ? hist : [{role: "assistant", content: "Escreva aqui para falar comigo por texto. Tente: saiu 2 Coca-Cola 2 litros."}];
+  itens.forEach(m => { const d = document.createElement("div"); d.className = "m " + (m.role === "user" ? "u" : "o"); d.textContent = m.content; el.appendChild(d); });
+  if(state === "thinking"){ const d = document.createElement("div"); d.className = "m o"; d.textContent = "…"; el.appendChild(d); }
+  el.scrollTop = el.scrollHeight;
+}
+function chatSend(){ const i = document.getElementById("ctxt"), v = i.value.trim(); if(!v) return; i.value = ""; ask(v); }
+document.getElementById("chatbtn").onclick = () => { renderChat(); cp.classList.add("show"); setTimeout(() => document.getElementById("ctxt").focus(), 120); };
+document.getElementById("cpx").onclick = () => cp.classList.remove("show");
+document.getElementById("csend").onclick = chatSend;
+document.getElementById("ctxt").addEventListener("keydown", e => { if(e.key === "Enter"){ e.preventDefault(); chatSend(); } });
+const cvEl = document.getElementById("cv"); cvEl.checked = chatVoice;
+cvEl.onchange = () => { chatVoice = cvEl.checked; try{ localStorage.setItem("oto_cv", chatVoice ? "1" : "0"); }catch(e){} };
+
+/* ---------- Volume e claridade ---------- */
+const volEl = document.getElementById("vol"), lumEl = document.getElementById("lum");
+volEl.value = Math.round(vol * 100); lumEl.value = lum;
+volEl.oninput = () => { vol = volEl.value / 100; try{ localStorage.setItem("oto_vol", String(vol)); }catch(e){} if(curAudio) curAudio.volume = vol; };
+volEl.onchange = () => { try{ pushBg(); }catch(e){} };
+lumEl.oninput = () => { lum = parseInt(lumEl.value, 10); try{ localStorage.setItem("oto_lum", String(lum)); }catch(e){} aplicarLum(); };
+aplicarTema();
 
 /* ---------- Atualização do app ---------- */
 const updBtn = document.getElementById("updbtn"), updTxt = document.getElementById("updtxt");
@@ -583,7 +897,7 @@ aplicarTema();
 
 /* ---------- Configurações ---------- */
 const box = document.getElementById("box"), keyIn = document.getElementById("key");
-document.getElementById("cfg").onclick = () => { try{ keyIn.value = localStorage.getItem("oto_key") || ""; }catch(e){} box.classList.add("show"); };
+function openKey(){ try{ keyIn.value = localStorage.getItem("oto_key") || ""; }catch(e){} box.classList.add("show"); }
 document.getElementById("close").onclick = () => box.classList.remove("show");
 document.getElementById("save").onclick = () => {
   try{ localStorage.setItem("oto_key", keyIn.value.trim()); }catch(e){ say("Não consegui salvar a chave neste navegador."); }
