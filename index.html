@@ -608,11 +608,14 @@ function acharProd(consulta){
   const lista = precos.map(p => {
     const pt = p._t || (p._t = toks(p.produto));
     let hit = 0;
-    q.forEach(w => { if(pt.includes(w) || pt.some(x => x.length > 3 && w.length > 3 && (x.startsWith(w) || w.startsWith(x)))) hit++; });
-    const extra = pt.filter(x => !q.includes(x)).length;
+    q.forEach(w => { if(pt.includes(w) || (/^\d+$/.test(w) && pt.some(x => x.startsWith(w) && /^[a-z]/.test(x.slice(w.length)))) || pt.some(x => x.length > 3 && w.length > 3 && (x.startsWith(w) || w.startsWith(x)))) hit++; });
+    const extra = pt.filter(x => !q.includes(x) && !/\d/.test(x) && x !== "unidade" && x !== "caixa").length;
     return {p: p, s: hit / q.length - 0.04 * extra, hit: hit, ex: extra};
   }).filter(x => x.hit === q.length).sort((a, b) => b.s - a.s);
-  return {lista: lista};
+  const qz = q.includes("zero"), qc = q.includes("caixa");
+  let l2 = lista.filter(x => x.p._t.includes("zero") === qz);
+  if(!qc){ const sem = l2.filter(x => !x.p._t.includes("caixa")); if(sem.length) l2 = sem; }
+  return {lista: l2};
 }
 const unico = l => l.length === 1 || (l.length > 1 && l[0].ex === 0 && l[1].ex > 0);
 function parseSaida(q){
@@ -760,14 +763,28 @@ async function fecharSessao(){
   return "Sessão fechada. Gerei o PDF com " + n + " lançamentos, total de " + BRL(tot) + ". " + r.aviso;
 }
 function parseLinhas(txt){
-  const vistos = {}, arr = [];
+  const bruto = [];
   txt.split("\n").forEach(l => {
     l = l.replace(/^[-*•\s]+/, "").trim();
-    const i = l.lastIndexOf("|"); if(i < 1) return;
-    const produto = l.slice(0, i).trim().replace(/^\*+|\*+$/g, "");
-    let n = l.slice(i + 1).replace(/[^0-9.,]/g, ""); if(n.includes(",")) n = n.replace(/\./g, "").replace(",", ".");
+    const pt = l.split("|").map(x => x.trim());
+    if(pt.length < 2) return;
+    let nome, precoTxt, secao = "";
+    if(pt.length >= 3){ nome = pt.slice(0, -2).join(" "); precoTxt = pt[pt.length - 2]; secao = pt[pt.length - 1]; }
+    else { nome = pt[0]; precoTxt = pt[1]; }
+    nome = nome.replace(/^\*+|\*+$/g, "").trim();
+    let n = precoTxt.replace(/[^0-9.,]/g, ""); if(n.includes(",")) n = n.replace(/\./g, "").replace(",", ".");
     const preco = parseFloat(n);
-    if(produto && isFinite(preco) && preco >= 0){ const k = norm(produto); if(vistos[k] == null){ vistos[k] = arr.length; arr.push({produto: produto, preco: preco}); } else arr[vistos[k]] = {produto: produto, preco: preco}; }
+    if(!nome || !isFinite(preco) || preco < 0) return;
+    const q = /\(([^)]+)\)\s*$/.exec(secao);
+    bruto.push({produto: q ? nome + " - " + q[1].trim() : nome, preco: preco, secao: secao});
+  });
+  const cont = {}; bruto.forEach(x => { const k = norm(x.produto); cont[k] = (cont[k] || 0) + 1; });
+  const vistos = {}, arr = [];
+  bruto.forEach(x => {
+    let nome = x.produto;
+    if(cont[norm(nome)] > 1 && x.secao) nome += " - " + x.secao;
+    const k = norm(nome);
+    if(vistos[k] == null){ vistos[k] = arr.length; arr.push({produto: nome, preco: x.preco}); } else arr[vistos[k]] = {produto: nome, preco: x.preco};
   });
   return arr;
 }
@@ -776,7 +793,7 @@ async function importarPrecos(file, onProg){
   if(!key || key.startsWith("sk-ant")) throw new Error("Preciso da chave do Gemini para ler o PDF.");
   if(file.size > 18 * 1024 * 1024) throw new Error("O PDF é grande demais (máximo 18 MB).");
   const dados = b64(new Uint8Array(await file.arrayBuffer()));
-  const prompt = "Leia este PDF de lista de preços e liste TODOS os produtos com o preço unitário em reais. Escreva uma linha por produto, exatamente neste formato: nome completo do produto, com tamanho ou volume|preço. Use ponto como separador decimal no preço (exemplo: Coca-Cola 2 L|9.50). Não escreva cabeçalho, títulos, comentários nem markdown. Não invente itens e não omita nenhum.";
+  const prompt = "Leia este PDF de lista de preços e liste TODOS os produtos com o preço unitário em reais. Escreva uma linha por produto, exatamente neste formato: nome do produto como está escrito|preço|título da tabela em que ele aparece. Use ponto como separador decimal no preço, e escreva o título da tabela exatamente como está no PDF (exemplos: Amstel (350ml)|4.00|Cervejas (Unidade) e Amstel (350ml)|48.00|Cervejas (Caixa) e Coca-Cola Lata|4.50|Refrigerantes). Produtos com o mesmo nome em tabelas diferentes devem aparecer uma vez em cada tabela. Não escreva cabeçalho, títulos, comentários nem markdown. Não invente itens e não omita nenhum.";
   let ultimo = null;
   for(const modelo of ["gemini-flash-lite-latest", "gemini-flash-latest"]){
     const ctl = new AbortController(); let wd = null;
