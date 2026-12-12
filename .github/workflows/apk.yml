@@ -60,6 +60,15 @@ jobs:
           package com.oto.assistente;
 
           import android.Manifest;
+          import android.app.Notification;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.ContentValues;
+          import android.os.Environment;
+          import android.provider.MediaStore;
+          import android.util.Base64;
+          import java.io.OutputStream;
           import android.content.Context;
           import android.content.Intent;
           import android.content.pm.PackageManager;
@@ -115,6 +124,7 @@ jobs:
                     .putString("key", call.getString("key", ""))
                     .putString("facts", call.getString("facts", ""))
                     .putString("voz", call.getString("voz", "Sulafat"))
+                    .putFloat("vol", call.getFloat("vol", 1f))
                     .apply();
                 Intent i = new Intent(getContext(), OtoService.class);
                 if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
@@ -129,6 +139,40 @@ jobs:
             public void stop(PluginCall call) {
               getContext().stopService(new Intent(getContext(), OtoService.class));
               call.resolve();
+            }
+
+            @PluginMethod
+            public void savePdf(PluginCall call) {
+              try {
+                String name = call.getString("name", "relatorio.pdf");
+                byte[] data = Base64.decode(call.getString("data", ""), Base64.DEFAULT);
+                Context c = getContext();
+                if (Build.VERSION.SDK_INT < 29) { call.reject("Android antigo demais para salvar o PDF."); return; }
+                ContentValues v = new ContentValues();
+                v.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                v.put(MediaStore.Downloads.MIME_TYPE, "application/pdf");
+                v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = c.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
+                if (uri == null) { call.reject("Não consegui criar o arquivo."); return; }
+                OutputStream os = c.getContentResolver().openOutputStream(uri);
+                os.write(data);
+                os.close();
+                Intent open = new Intent(Intent.ACTION_VIEW);
+                open.setDataAndType(uri, "application/pdf");
+                open.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                PendingIntent pi = PendingIntent.getActivity(c, 7, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+                if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new NotificationChannel("oto_pdf", "PDFs do Oto", NotificationManager.IMPORTANCE_DEFAULT));
+                Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, "oto_pdf") : new Notification.Builder(c);
+                b.setContentTitle("PDF pronto").setContentText(name + " - toque para abrir")
+                    .setSmallIcon(android.R.drawable.stat_sys_download_done).setContentIntent(pi).setAutoCancel(true);
+                nm.notify((int) (System.currentTimeMillis() / 1000), b.build());
+                JSObject r = new JSObject();
+                r.put("uri", uri.toString());
+                call.resolve(r);
+              } catch (Exception e) {
+                call.reject("Não consegui salvar o PDF: " + e.getMessage());
+              }
             }
           }
           JAVA_EOF
@@ -472,9 +516,13 @@ jobs:
               }).start();
             }
 
+            float vol() { return getSharedPreferences("oto", MODE_PRIVATE).getFloat("vol", 1f); }
+
             void speakLocal(String t) {
               if (!ttsOk) { endSpeak(); return; }
-              tts.speak(t, TextToSpeech.QUEUE_FLUSH, null, "oto");
+              Bundle pv = new Bundle();
+              pv.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, vol());
+              tts.speak(t, TextToSpeech.QUEUE_FLUSH, pv, "oto");
             }
 
             boolean playWav(byte[] wav) {
@@ -488,6 +536,7 @@ jobs:
                 mp.setDataSource(f.getAbsolutePath());
                 mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() { public void onCompletion(MediaPlayer m) { endSpeak(); } });
                 mp.setOnErrorListener(new MediaPlayer.OnErrorListener() { public boolean onError(MediaPlayer m, int w, int x) { endSpeak(); return true; } });
+                mp.setVolume(vol(), vol());
                 mp.prepare();
                 mp.start();
                 return true;
