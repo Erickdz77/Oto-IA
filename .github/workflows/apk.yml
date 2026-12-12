@@ -60,6 +60,17 @@ jobs:
           package com.oto.assistente;
 
           import android.Manifest;
+          import java.util.Locale;
+          import java.text.Normalizer;
+          import java.util.Iterator;
+          import org.json.JSONObject;
+          import android.content.SharedPreferences;
+          import android.media.audiofx.Visualizer;
+          import android.os.Looper;
+          import android.os.Handler;
+          import android.app.SearchManager;
+          import android.media.AudioManager;
+          import android.view.KeyEvent;
           import android.app.Notification;
           import android.app.NotificationChannel;
           import android.app.NotificationManager;
@@ -125,6 +136,7 @@ jobs:
                     .putString("facts", call.getString("facts", ""))
                     .putString("voz", call.getString("voz", "Sulafat"))
                     .putFloat("vol", call.getFloat("vol", 1f))
+                    .putString("pls", call.getString("pls", "{}"))
                     .apply();
                 Intent i = new Intent(getContext(), OtoService.class);
                 if (Build.VERSION.SDK_INT >= 26) getContext().startForegroundService(i);
@@ -173,6 +185,148 @@ jobs:
               } catch (Exception e) {
                 call.reject("Não consegui salvar o PDF: " + e.getMessage());
               }
+            }
+
+            static String norm(String s) {
+              return Normalizer.normalize(s, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT)
+                  .replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+            }
+
+            static String playlistSalva(Context c, String nome) {
+              try {
+                JSONObject o = new JSONObject(c.getSharedPreferences("oto", Context.MODE_PRIVATE).getString("pls", "{}"));
+                String k = norm(nome);
+                Iterator<String> it = o.keys();
+                while (it.hasNext()) {
+                  String n = it.next();
+                  String nn = norm(n);
+                  if (!nn.isEmpty() && (nn.equals(k) || k.contains(nn))) return o.getString(n);
+                }
+              } catch (Exception e) { }
+              return null;
+            }
+
+            static void voltarParaOto(final Context c) {
+              new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
+                public void run() {
+                  try {
+                    Intent b = new Intent(c, MainActivity.class);
+                    b.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    c.startActivity(b);
+                  } catch (Exception e) { }
+                }
+              }, 3000);
+            }
+
+            public static String playMusic(Context c, String q) {
+              String pkg = "com.google.android.apps.youtube.music";
+              String id = playlistSalva(c, q);
+              if (id != null) {
+                try {
+                  Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/watch?list=" + id));
+                  i.setPackage(pkg);
+                  i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  c.startActivity(i);
+                  voltarParaOto(c);
+                  return "playlist";
+                } catch (Exception e) { }
+              }
+              try {
+                Intent i = new Intent(MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH);
+                i.setPackage(pkg);
+                i.putExtra(SearchManager.QUERY, q);
+                i.putExtra(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/playlist");
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(i);
+                voltarParaOto(c);
+                return "busca";
+              } catch (Exception e) { }
+              try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q + " playlist")));
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(i);
+                voltarParaOto(c);
+                return "link";
+              } catch (Exception e) { }
+              try {
+                Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://music.youtube.com/search?q=" + Uri.encode(q + " playlist")));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                c.startActivity(i);
+                return "navegador";
+              } catch (Exception e) { return "falhou"; }
+            }
+
+            public static void mediaKey(Context c, String k) {
+              int code = "next".equals(k) ? KeyEvent.KEYCODE_MEDIA_NEXT
+                  : "previous".equals(k) ? KeyEvent.KEYCODE_MEDIA_PREVIOUS
+                  : "pause".equals(k) ? KeyEvent.KEYCODE_MEDIA_PAUSE
+                  : "play".equals(k) ? KeyEvent.KEYCODE_MEDIA_PLAY : KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE;
+              AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+              am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_DOWN, code));
+              am.dispatchMediaKeyEvent(new KeyEvent(KeyEvent.ACTION_UP, code));
+            }
+
+            @PluginMethod
+            public void playMusic(PluginCall call) {
+              JSObject o = new JSObject();
+              o.put("como", playMusic(getContext(), call.getString("query", "musicas")));
+              call.resolve(o);
+            }
+
+            @PluginMethod
+            public void mediaKey(PluginCall call) {
+              mediaKey(getContext(), call.getString("key", "playpause"));
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void musicState(PluginCall call) {
+              AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+              JSObject o = new JSObject();
+              o.put("active", am.isMusicActive());
+              call.resolve(o);
+            }
+
+            @PluginMethod
+            public void savePlaylists(PluginCall call) {
+              getContext().getSharedPreferences("oto", Context.MODE_PRIVATE).edit().putString("pls", call.getString("pls", "{}")).apply();
+              call.resolve();
+            }
+
+            private Visualizer viz;
+            private volatile float lvl = 0f;
+            private boolean vizTried = false;
+
+            private void startViz() {
+              if (vizTried) return;
+              vizTried = true;
+              try {
+                viz = new Visualizer(0);
+                viz.setCaptureSize(Visualizer.getCaptureSizeRange()[0]);
+                viz.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
+                  public void onWaveFormDataCapture(Visualizer v, byte[] w, int rate) {
+                    float s = 0;
+                    for (byte b : w) { float x = ((b & 0xFF) - 128) / 128f; s += x * x; }
+                    lvl = Math.min(1f, (float) Math.sqrt(s / w.length) * 3f);
+                  }
+                  public void onFftDataCapture(Visualizer v, byte[] f, int rate) { }
+                }, Visualizer.getMaxCaptureRate() / 2, true, false);
+                viz.setEnabled(true);
+              } catch (Throwable t) {
+                viz = null;
+              }
+            }
+
+            @PluginMethod
+            public void musicLevel(PluginCall call) {
+              AudioManager am = (AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+              boolean active = am.isMusicActive();
+              if (active) startViz();
+              JSObject o = new JSObject();
+              o.put("active", active);
+              o.put("level", viz != null ? lvl : -1);
+              call.resolve(o);
             }
           }
           JAVA_EOF
@@ -458,7 +612,55 @@ jobs:
             @Override public void onEvent(int t, Bundle b) {}
 
             /* ---------- resposta ---------- */
+            static String nrm(String s) {
+              return java.text.Normalizer.normalize(s.toLowerCase(Locale.ROOT), java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "").replaceAll("[^a-z0-9 ]", " ").replaceAll("\\s+", " ").trim();
+            }
+
+            void sayLocal(String t) {
+              speaking = true;
+              stopListen();
+              speakLocal(t);
+            }
+
+            boolean musicCmd(String q) {
+              String t = nrm(q);
+              boolean ytm = t.contains("youtube music") || t.contains("yt music");
+              if (ytm && Pattern.compile("\\b(toca|toque|tocar|abre|abra|abrir|coloca|bota|poe|entra|entre)\\b").matcher(t).find()) {
+                String qry = null;
+                Matcher m = Pattern.compile("playlist\\s+(?:de\\s+|do\\s+|da\\s+)?(.+)$").matcher(t);
+                if (m.find()) qry = m.group(1);
+                else {
+                  m = Pattern.compile("(?:toca|toque|tocar|coloca|bota|poe)\\s+(.+?)\\s+(?:no|na|pelo|pela)\\s+(?:youtube music|yt music)").matcher(t);
+                  if (m.find()) qry = m.group(1);
+                  else {
+                    m = Pattern.compile("(?:youtube music|yt music)\\s*(?:e\\s+)?(?:toca|toque|tocar|coloca|bota)?\\s*(.*)$").matcher(t);
+                    if (m.find()) qry = m.group(1);
+                  }
+                }
+                qry = qry == null ? "" : qry.replaceAll("^(a|o|as|os|uma|um)\\s+", "").trim();
+                if (qry.isEmpty()) qry = "musicas";
+                OtoBgPlugin.playMusic(this, qry);
+                show("YouTube Music", qry, 6000);
+                sayLocal("Abrindo o YouTube Music com " + qry + ".");
+                return true;
+              }
+              String k = null;
+              if (t.length() < 40) {
+                boolean mus = t.contains("musica") || t.contains("faixa");
+                if (Pattern.compile("\\bproxima\\b").matcher(t).find() || (mus && Pattern.compile("\\b(pular|pula|passa)\\b").matcher(t).find())) k = "next";
+                else if (mus && Pattern.compile("\\b(anterior|volta)\\b").matcher(t).find()) k = "previous";
+                else if (Pattern.compile("\\b(pausa|pausar|pause)\\b").matcher(t).find() || (mus && Pattern.compile("\\bpara\\b").matcher(t).find())) k = "pause";
+                else if (Pattern.compile("\\b(continua|continuar|retoma|retomar)\\b").matcher(t).find()) k = "play";
+              }
+              if (k == null) return false;
+              OtoBgPlugin.mediaKey(this, k);
+              show("♫", k.equals("next") ? "Próxima" : k.equals("previous") ? "Anterior" : k.equals("pause") ? "Pausado" : "Tocando", 3000);
+              sayLocal("Pronto.");
+              return true;
+            }
+
             void ask(final String q) {
+              if (musicCmd(q)) return;
               busy = true;
               show("Pesquisando…", q, 0);
               new Thread(new Runnable() {
@@ -668,7 +870,7 @@ jobs:
           python3 - <<'PY'
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p).read()
-          perms=''.join('<uses-permission android:name="android.permission.%s" />' % x for x in ['SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MICROPHONE','POST_NOTIFICATIONS'])
+          perms=''.join('<uses-permission android:name="android.permission.%s" />' % x for x in ['SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MICROPHONE','POST_NOTIFICATIONS','MODIFY_AUDIO_SETTINGS'])
           s=s.replace('</application>','<service android:name=".OtoService" android:exported="false" android:foregroundServiceType="microphone" /></application>')
           s=s.replace('</manifest>', perms + '</manifest>')
           open(p,'w').write(s)
