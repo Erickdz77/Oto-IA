@@ -109,6 +109,13 @@
   html.light .srow{border-color:#e1e6ec;color:#222}
   html.light #dp .row button{background:#e6eaf0;color:#222}
   html.light #ctxt{background:#f4f6f9;color:#111;border-color:#cfd6de}
+  #lyr{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:0 26px;text-align:center;pointer-events:none;display:none;color:#fff}
+  #lyr .lh{font-size:12px;color:#7a8ca0;margin-bottom:10px;letter-spacing:.04em}
+  #lyr .l0,#lyr .l2{font-size:15px;opacity:.35;margin:4px 0;line-height:1.35}
+  #lyr .l1{font-size:24px;font-weight:600;line-height:1.3;margin:6px 0}
+  html.light #lyr{color:#111}
+  html.light #lyr .lh{color:#6b7c8f}
+  @media (min-aspect-ratio:115/100){ #lyr{left:46%;right:5%;top:20%;bottom:auto;text-align:left} }
 </style>
 </head>
 <body>
@@ -119,6 +126,7 @@
 <button id="chip">○ Segundo plano: desligado</button>
 <div id="isl" onclick="this.classList.remove('open')"></div>
 <button id="menu" aria-label="Conversa e configurações">☰</button>
+<div id="lyr"></div>
 <div id="txt">Toque na tela e fale comigo.</div>
 
 <div id="hp">
@@ -130,6 +138,8 @@
     <div class="row"><div><b>Modo claro</b><small>Fundo branco em vez de preto</small></div><input type="checkbox" class="sw" id="lt"></div>
     <div class="row" id="lumrow" style="display:none"><div><b>Claridade</b><small>Quão claro fica o fundo</small></div><input type="range" class="rg" id="lum" min="0" max="100"></div>
     <div class="row"><div><b>Volume do Oto</b><small>Volume da voz (junto com o do celular)</small></div><input type="range" class="rg" id="vol" min="0" max="100"></div>
+    <div class="row"><div><b>Letras na tela</b><small>Letra sincronizada do YouTube Music</small></div><input type="checkbox" class="sw" id="lyrsw"></div>
+    <div class="row" style="display:block"><b>Diagnóstico do modo música</b><div id="dg" style="white-space:pre-line;font-size:13px;line-height:1.7;color:#9fb3c8;margin-top:6px">Verificando…</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="dgperm">Dar acesso às notificações</button><button id="dginfo">Liberar configurações restritas</button></div></div>
     <div class="row"><div><b>Distribuidora</b><small>Lista de preços, saídas do dia e PDF</small></div><button id="distbtn">Abrir</button></div>
     <div class="row"><div><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
     <div class="row"><div><b>Atualização</b><small id="updtxt">Versão do app</small></div><button id="updbtn">Buscar</button></div>
@@ -943,9 +953,77 @@ aplicarTema();
 
 if(native){
   const BGm = Cap.Plugins && Cap.Plugins.OtoBg;
-  if(BGm && BGm.musicLevel) setInterval(() => { if(document.hidden) return; BGm.musicLevel().then(r => { musicOn = !!r.active; musicLvl = r.level; if(r.active && r.level >= 0 && r.bass >= 0) amostraMusica(r.bass); }).catch(() => {}); }, 50);
+  if(BGm && BGm.musicLevel) setInterval(() => { if(document.hidden) return; BGm.musicLevel().then(r => { musicOn = ytm.perm ? (ytm.pkg === YTM_PKG && ytm.playing && !!r.active) : !!r.active; if(r.active) capturaOk = r.level >= 0; musicLvl = r.level; if(r.active && r.level >= 0 && r.bass >= 0) amostraMusica(r.bass); }).catch(() => {}); }, 50);
   else if(BGm && BGm.musicState) setInterval(() => { if(document.hidden) return; BGm.musicState().then(r => { musicOn = !!r.active; }).catch(() => {}); }, 2000);
 }
+
+/* ---------- Modo música: só YouTube Music, letra e diagnóstico ---------- */
+const YTM_PKG = "com.google.android.apps.youtube.music";
+let ytm = {perm: false, pkg: "", playing: false, title: "", artist: "", album: "", dur: 0, pos: 0, t: 0, err: ""};
+let lyr = [], lyrKey = "", lyrEstado = "sem música", lyrIdx = -2, capturaOk = null, showLyr = true;
+try{ showLyr = localStorage.getItem("oto_lyr") !== "0"; }catch(e){}
+const PM = native && Cap.Plugins && Cap.Plugins.OtoBg;
+function parseLrc(txt){
+  const out = [];
+  String(txt).split("\n").forEach(l => {
+    const re = /\[(\d+):(\d+(?:\.\d+)?)\]/g; let m; const tags = [];
+    while((m = re.exec(l))) tags.push(parseInt(m[1], 10) * 60 + parseFloat(m[2]));
+    const texto = l.replace(/\[[^\]]*\]/g, "").trim();
+    tags.forEach(tm => out.push({t: Math.round(tm * 1000), text: texto}));
+  });
+  return out.sort((a, b) => a.t - b.t);
+}
+function indiceLetra(lista, posMs){ let i = -1; for(let k = 0; k < lista.length; k++){ if(lista[k].t <= posMs) i = k; else break; } return i; }
+async function carregarLetra(){
+  const chave = ytm.title + "|" + ytm.artist;
+  if(!ytm.perm || ytm.pkg !== YTM_PKG || !ytm.title){ if(lyrKey){ lyrKey = ""; lyr = []; } lyrEstado = "sem música do YouTube Music"; return; }
+  if(chave === lyrKey) return;
+  lyrKey = chave; lyr = []; lyrEstado = "buscando…";
+  try{
+    const r = await PM.fetchLyrics({title: ytm.title, artist: ytm.artist || "", album: ytm.album || "", duration: Math.round((ytm.dur || 0) / 1000)});
+    if(lyrKey !== chave) return;
+    if(r.found && r.synced){ lyr = parseLrc(r.synced); lyrEstado = lyr.length ? "sincronizada, " + lyr.length + " linhas" : "formato inválido"; }
+    else lyrEstado = r.found ? "só texto, sem sincronia" : (r.err ? "erro na busca" : "não encontrada para esta música");
+  }catch(e){ lyrEstado = "erro na busca"; }
+}
+function renderDg(){
+  const el = document.getElementById("dg"); if(!el) return;
+  if(!PM || !PM.musicInfo){ el.textContent = "Só funciona no app instalado, na versão completa."; return; }
+  const ok = b => b ? "✅" : "❌", L = [];
+  L.push(ok(ytm.perm) + " Acesso às notificações: " + (ytm.perm ? "ativo" : "falta ativar"));
+  if(ytm.perm){
+    if(ytm.pkg === YTM_PKG) L.push((ytm.playing ? "✅ YouTube Music tocando: " : "⏸ YouTube Music pausado: ") + (ytm.title || "?") + " — " + (ytm.artist || "?"));
+    else L.push("❌ YouTube Music não detectado" + (ytm.pkg ? " (está tocando: " + ytm.pkg + ")" : ""));
+    L.push((lyr.length ? "✅" : "❌") + " Letra: " + lyrEstado);
+  }
+  L.push((capturaOk === null ? "➖" : ok(capturaOk)) + " Captura do áudio para a batida: " + (capturaOk === null ? "aguardando música" : capturaOk ? "ok" : "bloqueada pelo Android (usa pulso fixo)"));
+  if(ytm.err) L.push("⚠ " + ytm.err);
+  el.textContent = L.join("\n");
+}
+async function pollInfo(){
+  try{
+    const r = await PM.musicInfo();
+    ytm = {perm: !!r.perm, pkg: r.pkg || "", playing: !!r.playing, title: r.title || "", artist: r.artist || "", album: r.album || "", dur: r.duration || 0, pos: r.pos || 0, t: performance.now(), err: r.err || ""};
+    carregarLetra();
+  }catch(e){ ytm.err = String((e && e.message) || e); }
+  renderDg();
+}
+function atualizarLetra(){
+  const el = document.getElementById("lyr"), tx = document.getElementById("txt");
+  const ativo = showLyr && ytm.perm && ytm.pkg === YTM_PKG && lyr.length > 0 && state === "idle";
+  if(!ativo){ if(el.style.display === "block"){ el.style.display = "none"; tx.style.visibility = "visible"; } lyrIdx = -2; return; }
+  const i = indiceLetra(lyr, ytm.pos + (ytm.playing ? performance.now() - ytm.t : 0) + 300);
+  if(el.style.display !== "block"){ el.style.display = "block"; tx.style.visibility = "hidden"; lyrIdx = -2; }
+  if(i === lyrIdx) return;
+  lyrIdx = i; el.innerHTML = "";
+  const cab = document.createElement("div"); cab.className = "lh"; cab.textContent = "♪ " + ytm.title + " — " + ytm.artist; el.appendChild(cab);
+  [i - 1, i, i + 1].forEach((k, n) => { const d = document.createElement("div"); d.className = "l" + n; d.textContent = (lyr[k] ? (lyr[k].text || "♪") : ""); el.appendChild(d); });
+}
+const lsw = document.getElementById("lyrsw"); lsw.checked = showLyr;
+lsw.onchange = () => { showLyr = lsw.checked; try{ localStorage.setItem("oto_lyr", showLyr ? "1" : "0"); }catch(e){} atualizarLetra(); };
+document.getElementById("dgperm").onclick = () => { if(PM && PM.openListenerSettings) PM.openListenerSettings().catch(() => {}); };
+document.getElementById("dginfo").onclick = () => { if(PM && PM.openAppInfo) PM.openAppInfo().catch(() => {}); };
+if(PM && PM.musicInfo){ pollInfo(); setInterval(() => { if(!document.hidden) pollInfo(); }, 400); setInterval(atualizarLetra, 120); } else renderDg();
 
 /* ---------- Atualização do app ---------- */
 const updBtn = document.getElementById("updbtn"), updTxt = document.getElementById("updtxt");
