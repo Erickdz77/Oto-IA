@@ -60,6 +60,9 @@ jobs:
           package com.oto.assistente;
 
           import android.Manifest;
+          import java.security.MessageDigest;
+          import android.content.pm.Signature;
+          import android.content.pm.PackageInfo;
           import java.util.Locale;
           import java.text.Normalizer;
           import java.util.Iterator;
@@ -296,6 +299,7 @@ jobs:
 
             private Visualizer viz;
             private volatile float lvl = 0f;
+            private volatile float bass = 0f;
             private boolean vizTried = false;
 
             private void startViz() {
@@ -303,15 +307,22 @@ jobs:
               vizTried = true;
               try {
                 viz = new Visualizer(0);
-                viz.setCaptureSize(Visualizer.getCaptureSizeRange()[0]);
+                viz.setCaptureSize(Visualizer.getCaptureSizeRange()[1]);
                 viz.setDataCaptureListener(new Visualizer.OnDataCaptureListener() {
                   public void onWaveFormDataCapture(Visualizer v, byte[] w, int rate) {
                     float s = 0;
                     for (byte b : w) { float x = ((b & 0xFF) - 128) / 128f; s += x * x; }
                     lvl = Math.min(1f, (float) Math.sqrt(s / w.length) * 3f);
                   }
-                  public void onFftDataCapture(Visualizer v, byte[] f, int rate) { }
-                }, Visualizer.getMaxCaptureRate() / 2, true, false);
+                  public void onFftDataCapture(Visualizer v, byte[] f, int rate) {
+                    float s = 0;
+                    for (int k = 1; k <= 4 && 2 * k + 1 < f.length; k++) {
+                      float re = f[2 * k], im = f[2 * k + 1];
+                      s += (float) Math.sqrt(re * re + im * im);
+                    }
+                    bass = s;
+                  }
+                }, Visualizer.getMaxCaptureRate(), true, true);
                 viz.setEnabled(true);
               } catch (Throwable t) {
                 viz = null;
@@ -326,7 +337,26 @@ jobs:
               JSObject o = new JSObject();
               o.put("active", active);
               o.put("level", viz != null ? lvl : -1);
+              o.put("bass", viz != null ? bass : -1);
               call.resolve(o);
+            }
+
+            @PluginMethod
+            public void signature(PluginCall call) {
+              try {
+                if (Build.VERSION.SDK_INT < 28) { call.reject("Android antigo demais."); return; }
+                Context c = getContext();
+                PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
+                Signature[] s = pi.signingInfo.getApkContentsSigners();
+                byte[] d = MessageDigest.getInstance("SHA-256").digest(s[0].toByteArray());
+                StringBuilder sb = new StringBuilder();
+                for (byte b : d) sb.append(String.format("%02X", b));
+                JSObject o = new JSObject();
+                o.put("fp", sb.substring(0, 12));
+                call.resolve(o);
+              } catch (Exception e) {
+                call.reject("Não consegui ler a assinatura.");
+              }
             }
           }
           JAVA_EOF
@@ -879,8 +909,10 @@ jobs:
         run: |
           mkdir -p ~/.android
           if [ -f debug.keystore ]; then
+            echo "USANDO a chave debug.keystore do repositorio"
             cp debug.keystore ~/.android/debug.keystore
           else
+            echo "ATENCAO: nao achei debug.keystore no repositorio, gerando uma chave nova"
             keytool -genkey -v -keystore ~/.android/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 36500 -dname "CN=Android Debug,O=Android,C=US"
             cp ~/.android/debug.keystore debug.keystore
             git config user.name "github-actions"
@@ -900,9 +932,16 @@ jobs:
           cp /tmp/MainActivity.orig $D/MainActivity.java || true
           cp /tmp/Manifest.orig android/app/src/main/AndroidManifest.xml || true
           cd android && ./gradlew assembleDebug
+      - name: Impressao digital da chave
+        id: fp
+        run: |
+          keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA256:" | head -1
+          FP=$(keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep -E "SHA256:" | head -1 | sed 's/^[^:]*: *//' | tr -d ':' | cut -c1-12 | tr 'a-f' 'A-F')
+          echo "fp=$FP" >> $GITHUB_OUTPUT
+          echo "Chave deste APK: $FP"
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: oto-apk
-          body: "build ${{ github.run_number }}"
+          body: "build ${{ github.run_number }} chave ${{ steps.fp.outputs.fp }}"
           name: ${{ steps.full.outcome == 'success' && 'Oto IA (APK mais recente)' || 'Oto IA (plano B, sem segundo plano)' }}
           files: android/app/build/outputs/apk/debug/app-debug.apk
