@@ -17,6 +17,12 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-capacitor7
       - run: npm install
       - name: Montar projeto Android
         run: |
@@ -923,7 +929,21 @@ jobs:
       - name: Compilar
         id: full
         continue-on-error: true
-        run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          cd android
+          chmod +x gradlew
+          for i in 1 2 3 4 5; do
+            ./gradlew assembleDebug 2>&1 | tee /tmp/g.log
+            ec=${PIPESTATUS[0]}
+            if [ $ec -eq 0 ]; then exit 0; fi
+            if grep -qE "429|Could not GET|Could not resolve|timed out|Connection reset" /tmp/g.log; then
+              echo "Falha de rede ao baixar dependencias (tentativa $i de 5). Esperando 60s..."
+              sleep 60
+            else
+              exit $ec
+            fi
+          done
+          exit 1
       - name: Plano B sem segundo plano
         if: steps.full.outcome != 'success'
         run: |
@@ -931,7 +951,20 @@ jobs:
           rm -f $D/OtoService.java $D/OtoBgPlugin.java
           cp /tmp/MainActivity.orig $D/MainActivity.java || true
           cp /tmp/Manifest.orig android/app/src/main/AndroidManifest.xml || true
-          cd android && ./gradlew assembleDebug
+          cd android
+          chmod +x gradlew
+          for i in 1 2 3 4 5; do
+            ./gradlew assembleDebug 2>&1 | tee /tmp/g.log
+            ec=${PIPESTATUS[0]}
+            if [ $ec -eq 0 ]; then exit 0; fi
+            if grep -qE "429|Could not GET|Could not resolve|timed out|Connection reset" /tmp/g.log; then
+              echo "Falha de rede ao baixar dependencias (tentativa $i de 5). Esperando 60s..."
+              sleep 60
+            else
+              exit $ec
+            fi
+          done
+          exit 1
       - name: Impressao digital da chave
         id: fp
         run: |
