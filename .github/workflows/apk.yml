@@ -66,6 +66,19 @@ jobs:
           package com.oto.assistente;
 
           import android.Manifest;
+          import org.json.JSONArray;
+          import java.io.InputStreamReader;
+          import java.io.BufferedReader;
+          import java.net.URLEncoder;
+          import java.net.URL;
+          import java.net.HttpURLConnection;
+          import java.util.List;
+          import android.os.SystemClock;
+          import android.media.session.PlaybackState;
+          import android.media.session.MediaSessionManager;
+          import android.media.session.MediaController;
+          import android.media.MediaMetadata;
+          import android.content.ComponentName;
           import java.security.MessageDigest;
           import android.content.pm.Signature;
           import android.content.pm.PackageInfo;
@@ -363,6 +376,147 @@ jobs:
               } catch (Exception e) {
                 call.reject("Não consegui ler a assinatura.");
               }
+            }
+
+            static final String YTM = "com.google.android.apps.youtube.music";
+
+            @PluginMethod
+            public void musicInfo(PluginCall call) {
+              JSObject o = new JSObject();
+              Context c = getContext();
+              boolean perm = false;
+              try {
+                String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+                perm = s != null && s.contains(c.getPackageName());
+              } catch (Throwable t) { }
+              o.put("perm", perm);
+              o.put("audio", ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive());
+              if (perm) {
+                try {
+                  MediaSessionManager msm = (MediaSessionManager) c.getSystemService(Context.MEDIA_SESSION_SERVICE);
+                  List<MediaController> l = msm.getActiveSessions(new ComponentName(c, OtoNotifService.class));
+                  MediaController alvo = null;
+                  for (MediaController mc : l) { if (YTM.equals(mc.getPackageName())) { alvo = mc; break; } }
+                  if (alvo == null && !l.isEmpty()) alvo = l.get(0);
+                  if (alvo != null) {
+                    o.put("pkg", alvo.getPackageName());
+                    PlaybackState ps = alvo.getPlaybackState();
+                    boolean playing = ps != null && ps.getState() == PlaybackState.STATE_PLAYING;
+                    o.put("playing", playing);
+                    if (ps != null) {
+                      long pos = ps.getPosition();
+                      if (playing) pos += (long) ((SystemClock.elapsedRealtime() - ps.getLastPositionUpdateTime()) * ps.getPlaybackSpeed());
+                      o.put("pos", pos);
+                    }
+                    MediaMetadata md = alvo.getMetadata();
+                    if (md != null) {
+                      o.put("title", md.getString(MediaMetadata.METADATA_KEY_TITLE));
+                      String ar = md.getString(MediaMetadata.METADATA_KEY_ARTIST);
+                      if (ar == null) ar = md.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST);
+                      o.put("artist", ar);
+                      o.put("album", md.getString(MediaMetadata.METADATA_KEY_ALBUM));
+                      o.put("duration", md.getLong(MediaMetadata.METADATA_KEY_DURATION));
+                    }
+                  }
+                } catch (Throwable t) {
+                  o.put("err", String.valueOf(t.getMessage()));
+                }
+              }
+              call.resolve(o);
+            }
+
+            @PluginMethod
+            public void openListenerSettings(PluginCall call) {
+              try {
+                Intent i = new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+              } catch (Exception e) {
+                call.reject("Não consegui abrir as configurações.");
+              }
+            }
+
+            @PluginMethod
+            public void openAppInfo(PluginCall call) {
+              try {
+                Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+                call.resolve();
+              } catch (Exception e) {
+                call.reject("Não consegui abrir as informações do app.");
+              }
+            }
+
+            static String enc(String s) {
+              try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return ""; }
+            }
+
+            static String http(String u) {
+              try {
+                HttpURLConnection c = (HttpURLConnection) new URL(u).openConnection();
+                c.setRequestProperty("User-Agent", "OtoIA/1.0 (https://github.com/Erickdz77/Oto-IA)");
+                c.setConnectTimeout(10000);
+                c.setReadTimeout(12000);
+                if (c.getResponseCode() != 200) return null;
+                BufferedReader br = new BufferedReader(new InputStreamReader(c.getInputStream(), "UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                String l;
+                while ((l = br.readLine()) != null) sb.append(l).append('\n');
+                return sb.toString();
+              } catch (Exception e) {
+                return null;
+              }
+            }
+
+            /** Texto de um campo JSON; vazio quando o campo é null (o optString devolveria a palavra "null"). */
+            static String sv(JSONObject o, String k) { return o.isNull(k) ? "" : o.optString(k, ""); }
+
+            @PluginMethod
+            public void fetchLyrics(final PluginCall call) {
+              final String title = call.getString("title", ""), artist = call.getString("artist", ""), album = call.getString("album", "");
+              final Integer dd = call.getInt("duration", 0);
+              final int dur = dd == null ? 0 : dd;
+              new Thread(new Runnable() {
+                public void run() {
+                  JSObject r = new JSObject();
+                  try {
+                    String ex = "https://lrclib.net/api/get?artist_name=" + enc(artist) + "&track_name=" + enc(title)
+                        + (album.isEmpty() ? "" : "&album_name=" + enc(album)) + (dur > 0 ? "&duration=" + dur : "");
+                    String body = http(ex);
+                    JSONObject j = body == null ? null : new JSONObject(body);
+                    if (j == null || sv(j, "syncedLyrics").isEmpty()) {
+                      String limpo = title.replaceAll("\\s*[\\(\\[].*?[\\)\\]]", "").trim();
+                      String sr = http("https://lrclib.net/api/search?artist_name=" + enc(artist) + "&track_name=" + enc(limpo.isEmpty() ? title : limpo));
+                      if (sr != null) {
+                        JSONArray a = new JSONArray(sr);
+                        JSONObject melhor = null;
+                        double menor = 1e9;
+                        for (int i = 0; i < a.length(); i++) {
+                          JSONObject x = a.getJSONObject(i);
+                          if (sv(x, "syncedLyrics").isEmpty()) continue;
+                          double dx = dur > 0 ? Math.abs(x.optDouble("duration", 0) - dur) : 0;
+                          if (dur > 0 && dx > 3) continue;
+                          if (dx < menor) { menor = dx; melhor = x; }
+                        }
+                        if (melhor != null) j = melhor;
+                      }
+                    }
+                    if (j != null) {
+                      r.put("found", true);
+                      r.put("synced", sv(j, "syncedLyrics"));
+                      r.put("plain", sv(j, "plainLyrics"));
+                    } else {
+                      r.put("found", false);
+                    }
+                  } catch (Throwable t) {
+                    r.put("found", false);
+                    r.put("err", String.valueOf(t.getMessage()));
+                  }
+                  call.resolve(r);
+                }
+              }).start();
             }
           }
           JAVA_EOF
@@ -903,11 +1057,20 @@ jobs:
             }
           }
           JAVA_EOF
+          cat > $D/OtoNotifService.java <<'JAVA_EOF'
+          package com.oto.assistente;
+
+          import android.service.notification.NotificationListenerService;
+
+          /** Serviço vazio: existe só para o Android liberar a leitura da música que está tocando. */
+          public class OtoNotifService extends NotificationListenerService {
+          }
+          JAVA_EOF
           python3 - <<'PY'
           p='android/app/src/main/AndroidManifest.xml'
           s=open(p).read()
           perms=''.join('<uses-permission android:name="android.permission.%s" />' % x for x in ['SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MICROPHONE','POST_NOTIFICATIONS','MODIFY_AUDIO_SETTINGS'])
-          s=s.replace('</application>','<service android:name=".OtoService" android:exported="false" android:foregroundServiceType="microphone" /></application>')
+          s=s.replace('</application>','<service android:name=".OtoService" android:exported="false" android:foregroundServiceType="microphone" /><service android:name=".OtoNotifService" android:exported="true" android:label="Oto IA" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service></application>')
           s=s.replace('</manifest>', perms + '</manifest>')
           open(p,'w').write(s)
           PY
@@ -948,7 +1111,7 @@ jobs:
         if: steps.full.outcome != 'success'
         run: |
           D=android/app/src/main/java/com/oto/assistente
-          rm -f $D/OtoService.java $D/OtoBgPlugin.java
+          rm -f $D/OtoService.java $D/OtoBgPlugin.java $D/OtoNotifService.java
           cp /tmp/MainActivity.orig $D/MainActivity.java || true
           cp /tmp/Manifest.orig android/app/src/main/AndroidManifest.xml || true
           cd android
