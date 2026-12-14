@@ -111,13 +111,13 @@
   html.light #ctxt{background:#f4f6f9;color:#111;border-color:#cfd6de}
   #lyr{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:0 26px;text-align:center;pointer-events:none;display:none;color:#fff}
   #lyr .lh{font-size:12px;color:#7a8ca0;margin-bottom:10px;letter-spacing:.04em}
-  #lyr .l0{font-size:15px;opacity:.38;margin:4px 0;animation:lyrup .55s cubic-bezier(.22,1,.36,1) both}
-  #lyr .l2{font-size:15px;opacity:.38;margin:4px 0;animation:lyrin2 .6s cubic-bezier(.22,1,.36,1) both}
-  #lyr .l1{font-size:25px;font-weight:700;line-height:1.28;margin:8px 0;--p:0%;background-image:linear-gradient(0deg,#fff var(--p),rgba(255,255,255,.32) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 14px rgba(120,190,255,.45));transform:scale(calc(1 + .035*var(--b,0)));animation:lyrin .55s cubic-bezier(.22,1,.36,1) both}
-  @keyframes lyrin{from{opacity:0;transform:translateY(46px) scale(.93)}to{opacity:1}}
-  @keyframes lyrup{from{opacity:.9;transform:translateY(46px) scale(1.45)}to{opacity:.38}}
-  @keyframes lyrin2{from{opacity:0;transform:translateY(34px)}to{opacity:.38}}
-  html.light #lyr .l1{background-image:linear-gradient(0deg,#111 var(--p),rgba(0,0,0,.28) var(--p));filter:drop-shadow(0 0 10px rgba(31,111,224,.25))}
+  #lyr .l0{font-size:15px;opacity:.38;margin:4px 0;animation:lyrup .28s cubic-bezier(.2,.8,.2,1) both}
+  #lyr .l2{font-size:15px;opacity:.38;margin:4px 0;animation:lyrin2 .3s cubic-bezier(.2,.8,.2,1) both}
+  #lyr .l1{font-size:25px;font-weight:700;line-height:1.28;margin:8px 0;--p:0%;background-image:linear-gradient(180deg,#fff var(--p),rgba(255,255,255,calc(.32 + .3*var(--b,0))) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 calc(12px + 28px*var(--b,0)) rgba(120,190,255,calc(.4 + .55*var(--b,0))));transform:scale(calc(1 + .045*var(--b,0)));animation:lyrin .3s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes lyrin{from{opacity:0;transform:translateY(-24px) scale(.97)}to{opacity:1}}
+  @keyframes lyrup{from{opacity:0;transform:translateY(-16px)}to{opacity:.38}}
+  @keyframes lyrin2{from{opacity:0;transform:translateY(-16px)}to{opacity:.38}}
+  html.light #lyr .l1{background-image:linear-gradient(180deg,#111 var(--p),rgba(0,0,0,calc(.28 + .2*var(--b,0))) var(--p));filter:drop-shadow(0 0 calc(8px + 22px*var(--b,0)) rgba(31,111,224,calc(.25 + .45*var(--b,0))))}
   html.light #lyr{color:#111}
   html.light #lyr .lh{color:#6b7c8f}
   @media (min-aspect-ratio:115/100){ #lyr{left:46%;right:5%;top:20%;bottom:auto;text-align:left} }
@@ -149,6 +149,11 @@
   .steps{margin:0;padding:0 16px 4px 38px;font-size:13px;line-height:1.5;color:#9fb3c8}
   .steps li{margin:4px 0}
   .steps b{color:#e6eef7;font-weight:500}
+  .ajuda{margin:6px 16px 4px;padding:10px 12px;border-radius:12px;background:rgba(220,150,40,.08);border:1px solid rgba(220,150,40,.25);font-size:12.5px;line-height:1.5;color:#c9b48a}
+  .ajuda p{margin:6px 0 0}
+  .ajuda b{color:#ffcf7a;font-weight:500}
+  html.light .ajuda{background:#fff6e5;border-color:#e3b66a;color:#6b5328}
+  html.light .ajuda b{color:#8a5200}
   .mbtns{display:flex;flex-direction:column;gap:8px;padding:8px 16px 14px}
   #hp .card .mbtns button{width:100%;min-height:44px;font-size:15px;border-radius:12px;text-align:center}
   #hp .card button.prim{background:#2b6cb0;color:#fff}
@@ -197,9 +202,14 @@
       <li>Na lista que abrir, ative o <b>Oto</b></li>
       <li>Se o Android disser “configurações restritas”, toque em <b>Liberar configurações restritas</b>, abra o menu ⋮ e escolha <b>Permitir configurações restritas</b></li>
     </ol>
+    <div id="notajuda" class="ajuda" style="display:none">
+      <b>Não aparece o Oto na lista?</b>
+      <p><b>1. Configurações restritas.</b> Toque em <b>Liberar configurações restritas</b>, abra o menu <b>⋮</b> (canto superior direito) e escolha <b>Permitir configurações restritas</b>. Depois volte à lista: o Oto aparece em “Não permitidas”. Toque nele e ative. Se o ⋮ não aparecer, tente ativar a permissão uma vez e volte às informações do app.</p>
+      <p><b>2. Versão sem o serviço.</b> Se o diagnóstico abaixo disser que esta versão não inclui o acesso às notificações, o Oto nunca vai aparecer na lista. Instale a versão completa do app (build com o serviço de notificações).</p>
+    </div>
     <div class="mbtns"><button id="dgperm" class="prim">Dar acesso às notificações</button><button id="dginfo">Liberar configurações restritas</button></div>
     <div class="row"><span class="ic">🎤</span><div class="tx"><b>Letras na tela</b><small>Letra sincronizada do YouTube Music</small></div><input type="checkbox" class="sw" id="lyrsw"></div>
-    <div class="row"><span class="ic">🎚️</span><div class="tx"><b>Equalizador inteligente</b><small id="eqtxt">Ajusta o som ao gênero da música (experimental)</small></div><input type="checkbox" class="sw" id="eqsw"></div>
+    <div class="row"><span class="ic">🎚️</span><div class="tx"><b>Equalizador inteligente</b><small id="eqtxt">Som mais limpo: realça voz e punch de cada estilo</small></div><input type="checkbox" class="sw" id="eqsw"></div>
     <div class="row" style="display:block"><b>Diagnóstico do modo música</b><div id="dg"><div class="dgl"><span>➖</span><span>Verificando…</span></div></div></div>
   </div>
 
@@ -419,7 +429,7 @@ function frame(now){
   vm += ((mus ? 1 : 0) - vm)*sm(.04, k);        // 0 = giro lateral (normal) · 1 = giro vertical, de baixo para cima (modo música)
   ease = 1 - Math.pow(1 - Math.min(1, t/2), 3); const RS = R*(.55 + .45*ease);
   const te = Math.min(1, t/INTRO), intro = te < 1;
-  const pulse = ((1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1))) * (1 + .04*musLv + .17*beat);
+  const pulse = ((1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1))) * (1 + .04*musLv);
   ctx.clearRect(0,0,W,H);
   const cor = state==="listening" ? (light ? "#1f6fe0" : "#bfe3ff") : (light ? "#111" : "#fff");
   ctx.fillStyle = cor; ctx.strokeStyle = cor;
@@ -427,11 +437,11 @@ function frame(now){
   // rotação: acumuladores (sem saltos quando a velocidade muda). No modo música o globo gira na vertical, subindo pela frente.
   const sp = .25 + en*.55;
   angY += dt*sp*(1 - vm);
-  angV += dt*(sp*1.3 + beat*2.2)*vm;
+  angV += dt*(sp*1.3)*vm;
   if(angV > TAU) angV -= TAU;
 
   // estrelas ao fundo: cintilam; no modo música sobem acompanhando a batida
-  const sf = Math.min(1, t/1.4)*(light ? .3 : .75), up = .004 + vm*(.03 + .06*musLv + .03*beat);
+  const sf = Math.min(1, t/1.4)*(light ? .3 : .75), up = .004 + vm*(.03 + .06*musLv);
   for(let i=0;i<STARS;i++){
     const o = i*5; let y = st[o+1] - dt*st[o+4]*up; if(y < -.01) y += 1.02; st[o+1] = y;
     put(st[o]*W, y*H, st[o+2], (.18 + .6*(.5 + .5*Math.sin(t*st[o+4]*1.4 + st[o+3])))*sf);
@@ -441,7 +451,7 @@ function frame(now){
   ctx.lineWidth = .7;
   for(let q=0;q<THIN.length;q++){
     const g = THIN[q], tx = g.tx + .07*Math.sin(t*.35 + g.f), tz = g.tz + .08*Math.sin(t*.27 + g.f);
-    const cs = Math.cos(tx), sn = Math.sin(tx), cz = Math.cos(tz), sz = Math.sin(tz), sc = RS*(1 + .06*beat)*Math.min(1, te*1.6);
+    const cs = Math.cos(tx), sn = Math.sin(tx), cz = Math.cos(tz), sz = Math.sin(tz), sc = RS*Math.min(1, te*1.6);
     ctx.globalAlpha = (light ? .2 : .26)*Math.min(1, t/1.8); ctx.beginPath();
     for(let i=0;i<=72;i++){ const a = i/72*TAU; ringXYZ(g, Math.cos(a), Math.sin(a), cs, sn, cz, sz, 0); const kk = D/(D - _z*sc); const px = CX + _x*sc*kk, py = CY + _y*sc*kk; if(i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
     ctx.stroke();
@@ -449,7 +459,7 @@ function frame(now){
 
   // globo de pontos (com montagem da intro: cada ponto vem de um lugar e se encaixa)
   const cy = Math.cos(angY), sy = Math.sin(angY), ax = .35 + angV, cx = Math.cos(ax), sx = Math.sin(ax);
-  const ps = RS*pulse, bs = 1.25 + .7*beat;
+  const ps = RS*pulse, bs = 1.25;
   for(let i=0;i<N;i++){
     const p = sph[i], x1 = p[0]*cy + p[2]*sy, z1 = -p[0]*sy + p[2]*cy;
     const y2 = p[1]*cx - z1*sx, z2 = p[1]*sx + z1*cx;
@@ -459,7 +469,7 @@ function frame(now){
   }
 
   // órbitas pontilhadas
-  const rb = RS*(1 + .1*beat);
+  const rb = RS;
   for(let gi=0; gi<rings.length; gi++){
     const g = rings[gi];
     g.ph += dt*g.sp*(1 + en);
@@ -1210,6 +1220,7 @@ function renderDg(force){
     if(pill){ pill.className = "pill " + ps; pill.textContent = pt; }
     if(sub) sub.textContent = subTxt;
     if(steps) steps.style.display = falta ? "block" : "none";
+    const aj = document.getElementById("notajuda"); if(aj) aj.style.display = (falta || (temPM && !ytm.decl)) ? "block" : "none";
     if(card) card.classList.toggle("need", falta);
     if(bperm) bperm.classList.toggle("prim", !(temPM && ytm.decl && ytm.perm));
   }
@@ -1220,20 +1231,22 @@ function renderDg(force){
   L.forEach(l => { const d = document.createElement("div"); d.className = "dgl"; const i = document.createElement("span"); i.textContent = l[0]; const x = document.createElement("span"); x.textContent = l[1]; d.appendChild(i); d.appendChild(x); el.appendChild(d); });
 }
 /* ---------- Equalizador inteligente (experimental) e tela apagada ---------- */
+/* Foco em qualidade: corta a "lama" (médio-grave ~230 Hz), mantém o grave firme (sem inchar), realça a voz e a presença
+   (~3,6 kHz) e dá um pouco de brilho. Cada estilo muda só o tempero. Bandas: 60 · 230 · 910 · 3600 · 14000 Hz (dB). */
 const EQ_PRESETS = {
-  sertanejo:{g:[2,1,2,3,2], b:150}, funk:{g:[6,3,0,1,2], b:500}, eletronica:{g:[5,2,-1,2,4], b:400},
-  pop:{g:[2,1,1,2,2], b:200}, rock:{g:[3,1,-1,3,3], b:200}, hiphop:{g:[6,3,0,1,1], b:500},
-  mpb:{g:[1,2,2,2,1], b:100}, pagode:{g:[2,2,1,2,1], b:150}, forro:{g:[2,2,1,2,0], b:150},
-  classica:{g:[0,0,0,1,2], b:0}, outro:{g:[1,0,0,1,1], b:100}
+  sertanejo:{g:[1,-1,1,2.5,1.5], b:80}, funk:{g:[3,-1.5,0,1.5,1], b:200}, eletronica:{g:[3,-1,-.5,1,2.5], b:150},
+  pop:{g:[1.5,-1,.5,2,1.5], b:100}, rock:{g:[2,-.5,-.5,2.5,1.5], b:80}, hiphop:{g:[3,-1,0,2,.5], b:200},
+  mpb:{g:[.5,-.5,1,2,1], b:50}, pagode:{g:[1,-.5,1,2,1], b:80}, forro:{g:[1,-.5,1,2,.5], b:80},
+  classica:{g:[0,0,0,1,1.5], b:0}, outro:{g:[1,-1,0,1.5,1], b:60}
 };
 const EQ_NOMES = {sertanejo:"Sertanejo", funk:"Funk", eletronica:"Eletrônico", pop:"Pop", rock:"Rock", hiphop:"Hip hop", mpb:"MPB", pagode:"Pagode", forro:"Forró", classica:"Clássica", outro:"Padrão"};
-/* Qualidade primeiro: o formato da curva de cada estilo é mantido, mas o maior reforço é limitado a +3 dB
-   (o resto desce junto) e o reforço de graves a 300. Assim o sinal nunca estoura e não distorce. */
+/* Qualidade primeiro: o formato da curva é mantido, mas o maior reforço é limitado a +2,5 dB
+   (o resto desce junto) e o reforço de graves a 200. Assim o sinal não estoura nem distorce. */
 function eqSeguro(pr){
   let g = pr.g.map(v => Math.max(-6, Math.min(6, v)));
   const m = Math.max.apply(null, g);
-  if(m > 3){ const d = m - 3; g = g.map(v => Math.round((v - d)*10)/10); }
-  return {g: g, b: Math.max(0, Math.min(300, pr.b))};
+  if(m > 2.5){ const d = m - 2.5; g = g.map(v => Math.round((v - d)*10)/10); }
+  return {g: g, b: Math.max(0, Math.min(200, pr.b))};
 }
 /* Dicionário local (funciona sem internet): artista ou palavra-chave → gênero */
 const GEN_DICT = {
@@ -1316,7 +1329,7 @@ function estimarPorAudio(){
   return null;
 }
 function eqUi(){
-  const el = document.getElementById("eqtxt"); if(el) el.textContent = (eqOn && eqGen && eqEstado.startsWith("aplicado")) ? "Perfil atual: " + (EQ_NOMES[eqGen] || eqGen) + (eqVia ? " · " + eqVia : "") : "Ajusta o som ao gênero da música (experimental)";
+  const el = document.getElementById("eqtxt"); if(el) el.textContent = (eqOn && eqGen && eqEstado.startsWith("aplicado")) ? "Perfil atual: " + (EQ_NOMES[eqGen] || eqGen) + (eqVia ? " · " + eqVia : "") : "Som mais limpo: realça voz e punch de cada estilo";
 }
 async function aplicarPerfil(gen, via){
   const pr = eqSeguro(EQ_PRESETS[gen] || EQ_PRESETS.outro);
