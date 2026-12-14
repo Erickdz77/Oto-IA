@@ -111,16 +111,25 @@
   html.light #ctxt{background:#f4f6f9;color:#111;border-color:#cfd6de}
   #lyr{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:0 26px;text-align:center;pointer-events:none;display:none;color:#fff}
   #lyr .lh{font-size:12px;color:#7a8ca0;margin-bottom:10px;letter-spacing:.04em}
-  #lyr .l0{font-size:15px;opacity:.38;margin:4px 0;animation:lyrup .45s ease both}
-  #lyr .l2{font-size:15px;opacity:.38;margin:4px 0;animation:lyrin2 .5s ease both}
-  #lyr .l1{font-size:25px;font-weight:700;line-height:1.28;margin:8px 0;--p:0%;background-image:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.32) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 14px rgba(120,190,255,.45));transform:scale(calc(1 + .035*var(--b,0)));animation:lyrin .42s cubic-bezier(.2,1.2,.3,1) both}
-  @keyframes lyrin{from{opacity:0;transform:translateY(16px) scale(.96)}to{opacity:1}}
-  @keyframes lyrup{from{opacity:.8;transform:translateY(14px)}to{opacity:.38}}
-  @keyframes lyrin2{from{opacity:0;transform:translateY(10px)}to{opacity:.38}}
-  html.light #lyr .l1{background-image:linear-gradient(90deg,#111 var(--p),rgba(0,0,0,.28) var(--p));filter:drop-shadow(0 0 10px rgba(31,111,224,.25))}
+  #lyr .l0{font-size:15px;opacity:.38;margin:4px 0;animation:lyrup .55s cubic-bezier(.22,1,.36,1) both}
+  #lyr .l2{font-size:15px;opacity:.38;margin:4px 0;animation:lyrin2 .6s cubic-bezier(.22,1,.36,1) both}
+  #lyr .l1{font-size:25px;font-weight:700;line-height:1.28;margin:8px 0;--p:0%;background-image:linear-gradient(0deg,#fff var(--p),rgba(255,255,255,.32) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 14px rgba(120,190,255,.45));transform:scale(calc(1 + .035*var(--b,0)));animation:lyrin .55s cubic-bezier(.22,1,.36,1) both}
+  @keyframes lyrin{from{opacity:0;transform:translateY(46px) scale(.93)}to{opacity:1}}
+  @keyframes lyrup{from{opacity:.9;transform:translateY(46px) scale(1.45)}to{opacity:.38}}
+  @keyframes lyrin2{from{opacity:0;transform:translateY(34px)}to{opacity:.38}}
+  html.light #lyr .l1{background-image:linear-gradient(0deg,#111 var(--p),rgba(0,0,0,.28) var(--p));filter:drop-shadow(0 0 10px rgba(31,111,224,.25))}
   html.light #lyr{color:#111}
   html.light #lyr .lh{color:#6b7c8f}
   @media (min-aspect-ratio:115/100){ #lyr{left:46%;right:5%;top:20%;bottom:auto;text-align:left} }
+  .rsec{padding:16px 16px 6px;font-size:11.5px;letter-spacing:.16em;text-transform:uppercase;color:#6b7c8f;border-top:1px solid #1d2733}
+  .rsec:first-child{border-top:0}
+  #hp .card button:not(.danger){background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:9px 14px;font-size:14px}
+  #hp #dg{background:#080d13;border:1px solid #1d2733;border-radius:12px;padding:12px 14px;margin-top:10px}
+  body:has(#hp.show) #tema,body:has(#dp.show) #tema,body:has(#cp.show) #tema{display:none}
+  #hp .card #updbtn.new{background:#2b6cb0;color:#fff}
+  html.light .rsec{color:#7a8795;border-color:#e1e6ec}
+  html.light #hp .card button:not(.danger){background:#e6eaf0;color:#222}
+  html.light #hp #dg{background:#fff;border-color:#e1e6ec}
 </style>
 </head>
 <body>
@@ -137,15 +146,23 @@
 <div id="hp">
   <div class="hd"><h2>OTO</h2><button id="hpx" aria-label="Fechar">✕</button></div>
   <div class="card">
+    <div class="rsec">Escuta</div>
     <div class="row"><div><b>Segundo plano</b><small>Diga “Olá Oto” com o celular desbloqueado</small></div><input type="checkbox" class="sw" id="bg"></div>
+    <div class="row"><div><b>Tela apagada</b><small id="battxt">Deixa o Oto vivo com a tela apagada</small></div><button id="batbtn">Liberar</button></div>
     <div class="row"><div><b>Mãos livres</b><small>Escuta sozinho depois de responder</small></div><input type="checkbox" class="sw" id="hf"></div>
+    <div class="rsec">Voz</div>
     <div class="row"><div><b>Voz do Oto</b><small>Voz natural do Gemini</small></div><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
+    <div class="row"><div><b>Volume do Oto</b><small>Volume da voz (junto com o do celular)</small></div><input type="range" class="rg" id="vol" min="0" max="100"></div>
+    <div class="rsec">Aparência</div>
     <div class="row"><div><b>Modo claro</b><small>Fundo branco em vez de preto</small></div><input type="checkbox" class="sw" id="lt"></div>
     <div class="row" id="lumrow" style="display:none"><div><b>Claridade</b><small>Quão claro fica o fundo</small></div><input type="range" class="rg" id="lum" min="0" max="100"></div>
-    <div class="row"><div><b>Volume do Oto</b><small>Volume da voz (junto com o do celular)</small></div><input type="range" class="rg" id="vol" min="0" max="100"></div>
+    <div class="rsec">Música</div>
     <div class="row"><div><b>Letras na tela</b><small>Letra sincronizada do YouTube Music</small></div><input type="checkbox" class="sw" id="lyrsw"></div>
+    <div class="row"><div><b>Equalizador inteligente</b><small>Ajusta o som ao gênero da música (experimental)</small></div><input type="checkbox" class="sw" id="eqsw"></div>
     <div class="row" style="display:block"><b>Diagnóstico do modo música</b><div id="dg" style="white-space:pre-line;font-size:13px;line-height:1.7;color:#9fb3c8;margin-top:6px">Verificando…</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="dgperm">Dar acesso às notificações</button><button id="dginfo">Liberar configurações restritas</button></div></div>
+    <div class="rsec">Negócio</div>
     <div class="row"><div><b>Distribuidora</b><small>Lista de preços, saídas do dia e PDF</small></div><button id="distbtn">Abrir</button></div>
+    <div class="rsec">App</div>
     <div class="row"><div><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
     <div class="row"><div><b>Atualização</b><small id="updtxt">Versão do app</small></div><button id="updbtn">Buscar</button></div>
   </div>
@@ -1005,14 +1022,75 @@ function renderDg(){
     L.push((lyr.length ? "✅" : "❌") + " Letra: " + lyrEstado);
   }
   L.push((capturaOk === null ? "➖" : ok(capturaOk)) + " Captura do áudio para a batida: " + (capturaOk === null ? "aguardando música" : capturaOk ? "ok" : "bloqueada pelo Android (usa pulso fixo)"));
+  if(eqOn) L.push((eqEstado.startsWith("aplicado") ? "✅" : "➖") + " Equalizador: " + eqEstado);
   if(ytm.err) L.push("⚠ " + ytm.err);
   el.textContent = L.join("\n");
 }
+/* ---------- Equalizador inteligente (experimental) e tela apagada ---------- */
+const EQ_PRESETS = {
+  sertanejo:{g:[2,1,2,3,2], b:150}, funk:{g:[6,3,0,1,2], b:500}, eletronica:{g:[5,2,-1,2,4], b:400},
+  pop:{g:[2,1,1,2,2], b:200}, rock:{g:[3,1,-1,3,3], b:200}, hiphop:{g:[6,3,0,1,1], b:500},
+  mpb:{g:[1,2,2,2,1], b:100}, pagode:{g:[2,2,1,2,1], b:150}, forro:{g:[2,2,1,2,0], b:150},
+  classica:{g:[0,0,0,1,2], b:0}, outro:{g:[1,0,0,1,1], b:100}
+};
+let eqOn = false, eqEstado = "desligado", eqKey = "";
+try{ eqOn = localStorage.getItem("oto_eq") === "1"; }catch(e){}
+async function classificarGenero(titulo, artista){
+  let cache = {}; try{ cache = JSON.parse(localStorage.getItem("oto_gen") || "{}"); }catch(e){}
+  const k = norm(artista || titulo);
+  if(cache[k]) return cache[k];
+  const key = localStorage.getItem("oto_key") || "";
+  if(!key || key.startsWith("sk-ant")) return "outro";
+  const prompt = "Qual é o gênero principal da música \"" + titulo + "\" de \"" + artista + "\"? Responda apenas com uma destas palavras: sertanejo, funk, eletronica, pop, rock, hiphop, mpb, pagode, forro, classica, outro.";
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent", {
+    method: "POST", signal: TO(12000), headers: {"content-type": "application/json", "x-goog-api-key": key},
+    body: JSON.stringify({contents: [{role: "user", parts: [{text: prompt}]}], generationConfig: {maxOutputTokens: 16, temperature: 0}})
+  });
+  const d = await r.json();
+  const txt = norm((((d.candidates || [])[0] || {}).content || {parts: []}).parts.map(x => x.text || "").join(" "));
+  const gen = Object.keys(EQ_PRESETS).find(g => txt.includes(g)) || "outro";
+  cache[k] = gen; try{ const ks = Object.keys(cache); if(ks.length > 200) delete cache[ks[0]]; localStorage.setItem("oto_gen", JSON.stringify(cache)); }catch(e){}
+  return gen;
+}
+async function ajustarEq(){
+  if(!eqOn || !PM || !PM.eqAplicar) return;
+  if(!(ytm.perm && ytm.pkg === YTM_PKG && ytm.playing && ytm.title)) return;
+  const chave = ytm.title + "|" + ytm.artist;
+  if(chave === eqKey) return;
+  eqKey = chave; eqEstado = "descobrindo o gênero…";
+  try{
+    const gen = await classificarGenero(ytm.title, ytm.artist);
+    if(eqKey !== chave) return;
+    const pr = EQ_PRESETS[gen] || EQ_PRESETS.outro;
+    const r = await PM.eqAplicar({ganhos: pr.g, grave: pr.b});
+    eqEstado = r.ok ? "aplicado para " + gen : "o Android não aceitou o equalizador" + (r.erro ? " (" + r.erro + ")" : "");
+  }catch(e){ eqEstado = "erro: " + ((e && e.message) || e); }
+}
+const eqSw = document.getElementById("eqsw"); eqSw.checked = eqOn;
+eqSw.onchange = () => {
+  eqOn = eqSw.checked; try{ localStorage.setItem("oto_eq", eqOn ? "1" : "0"); }catch(e){}
+  eqKey = "";
+  if(!eqOn){ eqEstado = "desligado"; if(PM && PM.eqDesligar) PM.eqDesligar().catch(() => {}); } else ajustarEq();
+};
+const batBtn = document.getElementById("batbtn"), batTxt = document.getElementById("battxt");
+async function atualizarBat(){
+  if(!(PM && PM.bateria)){ batTxt.textContent = "Só no app instalado, na versão completa"; return; }
+  try{
+    const r = await PM.bateria();
+    batTxt.textContent = r.livre ? "Liberado: o Android não vai fechar o Oto com a tela apagada" : "Falta liberar. Toque em Liberar e escolha Permitir. Em Realme, ative também Início automático e Atividade em segundo plano nas informações do app.";
+    batBtn.textContent = r.livre ? "Ok" : "Liberar";
+  }catch(e){}
+}
+batBtn.onclick = async () => { if(PM && PM.pedirBateria){ try{ await PM.pedirBateria(); }catch(e){} setTimeout(atualizarBat, 1500); } };
+document.addEventListener("visibilitychange", () => { if(!document.hidden) atualizarBat(); });
+atualizarBat();
+
 async function pollInfo(){
   try{
     const r = await PM.musicInfo();
     ytm = {decl: r.decl !== false, perm: !!r.perm, pkg: r.pkg || "", playing: !!r.playing, title: r.title || "", artist: r.artist || "", album: r.album || "", dur: r.duration || 0, pos: r.pos || 0, t: performance.now(), err: r.err || ""};
     carregarLetra();
+    ajustarEq();
   }catch(e){ ytm.err = String((e && e.message) || e); }
   renderDg();
 }
