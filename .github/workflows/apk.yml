@@ -66,6 +66,10 @@ jobs:
           package com.oto.assistente;
 
           import android.Manifest;
+          import android.os.PowerManager;
+          import com.getcapacitor.JSArray;
+          import android.media.audiofx.BassBoost;
+          import android.media.audiofx.Equalizer;
           import org.json.JSONArray;
           import java.io.InputStreamReader;
           import java.io.BufferedReader;
@@ -389,6 +393,9 @@ jobs:
                 String s = Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
                 perm = s != null && s.contains(c.getPackageName());
               } catch (Throwable t) { }
+              boolean decl = true;
+              try { c.getPackageManager().getServiceInfo(new ComponentName(c, OtoNotifService.class), 0); } catch (Throwable t) { decl = false; }
+              o.put("decl", decl);
               o.put("perm", perm);
               o.put("audio", ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).isMusicActive());
               if (perm) {
@@ -518,6 +525,83 @@ jobs:
                 }
               }).start();
             }
+
+            private Equalizer eq;
+            private BassBoost bb;
+
+            @PluginMethod
+            public void eqAplicar(PluginCall call) {
+              JSObject o = new JSObject();
+              try {
+                JSArray arr = call.getArray("ganhos");
+                int grave = call.getInt("grave", 0);
+                if (eq == null) eq = new Equalizer(0, 0);
+                short[] range = eq.getBandLevelRange();
+                short n = eq.getNumberOfBands();
+                double[] canon = {60, 230, 910, 3600, 14000};
+                for (short b = 0; b < n; b++) {
+                  double f = eq.getCenterFreq(b) / 1000.0;
+                  int best = 0;
+                  double bd = 1e9;
+                  for (int k = 0; k < canon.length; k++) {
+                    double d = Math.abs(Math.log(f / canon[k]));
+                    if (d < bd) { bd = d; best = k; }
+                  }
+                  double db = best < arr.length() ? arr.getDouble(best) : 0;
+                  int mb = (int) Math.max(range[0], Math.min(range[1], Math.round(db * 100)));
+                  eq.setBandLevel(b, (short) mb);
+                }
+                eq.setEnabled(true);
+                try {
+                  if (bb == null) bb = new BassBoost(0, 0);
+                  if (bb.getStrengthSupported()) {
+                    bb.setStrength((short) Math.max(0, Math.min(1000, grave)));
+                    bb.setEnabled(grave > 0);
+                  }
+                } catch (Throwable t) { }
+                o.put("ok", eq.getEnabled());
+                o.put("bandas", (int) n);
+              } catch (Throwable t) {
+                o.put("ok", false);
+                o.put("erro", String.valueOf(t.getMessage()));
+                eq = null;
+              }
+              call.resolve(o);
+            }
+
+            @PluginMethod
+            public void eqDesligar(PluginCall call) {
+              try {
+                if (eq != null) { eq.setEnabled(false); eq.release(); eq = null; }
+                if (bb != null) { bb.setEnabled(false); bb.release(); bb = null; }
+              } catch (Throwable t) { }
+              call.resolve();
+            }
+
+            @PluginMethod
+            public void bateria(PluginCall call) {
+              Context c = getContext();
+              PowerManager pm = (PowerManager) c.getSystemService(Context.POWER_SERVICE);
+              JSObject o = new JSObject();
+              o.put("livre", Build.VERSION.SDK_INT < 23 || pm.isIgnoringBatteryOptimizations(c.getPackageName()));
+              call.resolve(o);
+            }
+
+            @PluginMethod
+            public void pedirBateria(PluginCall call) {
+              try {
+                Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:" + getContext().getPackageName()));
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                getContext().startActivity(i);
+              } catch (Exception e) {
+                try {
+                  Intent j = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                  j.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                  getContext().startActivity(j);
+                } catch (Exception e2) { }
+              }
+              call.resolve();
+            }
           }
           JAVA_EOF
           cat > $D/OtoService.java <<'JAVA_EOF'
@@ -542,6 +626,7 @@ jobs:
           import android.os.Handler;
           import android.os.IBinder;
           import android.os.Looper;
+          import android.os.PowerManager;
           import android.provider.Settings;
           import android.speech.RecognitionListener;
           import android.speech.RecognizerIntent;
@@ -580,6 +665,7 @@ jobs:
             static final Pattern TAG = Pattern.compile("\\[\\[(ABRIR|LEMBRAR|CARTAO):([^\\]]*)\\]\\]");
 
             final Handler h = new Handler(Looper.getMainLooper());
+            PowerManager.WakeLock wl;
             final ArrayList<JSONObject> hist = new ArrayList<>();
             SpeechRecognizer sr;
             TextToSpeech tts;
@@ -601,6 +687,12 @@ jobs:
             public void onCreate() {
               super.onCreate();
               running = true;
+              try {
+                PowerManager pmg = (PowerManager) getSystemService(POWER_SERVICE);
+                wl = pmg.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "oto:servico");
+                wl.setReferenceCounted(false);
+                wl.acquire(12 * 60 * 60 * 1000L);
+              } catch (Throwable t) { }
               try {
                 if (Build.VERSION.SDK_INT >= 29) startForeground(1, notif(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
                 else startForeground(1, notif());
@@ -643,6 +735,7 @@ jobs:
             @Override
             public void onDestroy() {
               running = false;
+              try { if (wl != null && wl.isHeld()) wl.release(); } catch (Throwable t) { }
               h.removeCallbacksAndMessages(null);
               stopListen();
               try { if (cb != null) getApplication().unregisterActivityLifecycleCallbacks(cb); } catch (Exception e) {}
@@ -1068,9 +1161,11 @@ jobs:
           JAVA_EOF
           python3 - <<'PY'
           p='android/app/src/main/AndroidManifest.xml'
+          import os
           s=open(p).read()
-          perms=''.join('<uses-permission android:name="android.permission.%s" />' % x for x in ['SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MICROPHONE','POST_NOTIFICATIONS','MODIFY_AUDIO_SETTINGS'])
-          s=s.replace('</application>','<service android:name=".OtoService" android:exported="false" android:foregroundServiceType="microphone" /><service android:name=".OtoNotifService" android:exported="true" android:label="Oto IA" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service></application>')
+          perms=''.join('<uses-permission android:name="android.permission.%s" />' % x for x in ['SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MICROPHONE','POST_NOTIFICATIONS','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS','WAKE_LOCK','MODIFY_AUDIO_SETTINGS'])
+          notif='<service android:name=".OtoNotifService" android:exported="true" android:label="Oto IA" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>' if os.path.exists('completo.txt') else ''
+          s=s.replace('</application>','<service android:name=".OtoService" android:exported="false" android:foregroundServiceType="microphone" />' + notif + '</application>')
           s=s.replace('</manifest>', perms + '</manifest>')
           open(p,'w').write(s)
           PY
