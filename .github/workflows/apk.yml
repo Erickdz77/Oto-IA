@@ -1164,7 +1164,7 @@ jobs:
           import os
           s=open(p).read()
           perms=''.join('<uses-permission android:name="android.permission.%s" />' % x for x in ['SYSTEM_ALERT_WINDOW','FOREGROUND_SERVICE','FOREGROUND_SERVICE_MICROPHONE','POST_NOTIFICATIONS','REQUEST_IGNORE_BATTERY_OPTIMIZATIONS','WAKE_LOCK','MODIFY_AUDIO_SETTINGS'])
-          notif='<service android:name=".OtoNotifService" android:exported="true" android:label="Oto IA" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>' if os.path.exists('completo.txt') else ''
+          notif='<service android:name=".OtoNotifService" android:exported="true" android:label="Oto IA" android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"><intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter></service>' if not os.path.exists('sem-notificacoes.txt') else ''
           s=s.replace('</application>','<service android:name=".OtoService" android:exported="false" android:foregroundServiceType="microphone" />' + notif + '</application>')
           s=s.replace('</manifest>', perms + '</manifest>')
           open(p,'w').write(s)
