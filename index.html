@@ -37,7 +37,7 @@
   .sw:checked{background:#2f8cff}
   .sw:checked::after{left:23px}
   #vz,#keybtn{flex:none;background:#1a2430;color:#cfd8e3;border:0;border-radius:10px;padding:9px 12px;font-size:14px}
-  #log{flex:1;overflow-y:auto;min-height:0}
+  #log{flex:none;max-height:34vh;min-height:48px;overflow-y:auto}
   .m{max-width:85%;margin:8px 0;padding:10px 14px;border-radius:16px;font-size:15px;line-height:1.4}
   .u{margin-left:auto;background:#16222e;color:#cfe3f5}
   .o{background:#0d1218;border:1px solid #1d2733;color:#cfd8e3}
@@ -130,6 +130,45 @@
   html.light .rsec{color:#7a8795;border-color:#e1e6ec}
   html.light #hp .card button:not(.danger){background:#e6eaf0;color:#222}
   html.light #hp #dg{background:#fff;border-color:#e1e6ec}
+
+  /* ---- menu reorganizado ---- */
+  #hbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:6px}
+  #hbody>#clr{width:100%}
+  #hp .sec{font-size:11.5px;font-weight:500;letter-spacing:.16em;text-transform:uppercase;color:#6b7c8f;margin:18px 6px 8px}
+  #hp .sec:first-child{margin-top:4px}
+  .row .tx{flex:1;min-width:0}
+  .ic{flex:none;width:34px;height:34px;border-radius:10px;background:#121b26;display:grid;place-items:center;font-size:17px;line-height:1}
+  .mtop{display:flex;align-items:center;gap:12px;padding:14px 16px}
+  .mtop b{display:block;font-weight:500;font-size:15px;color:#e6eef7}
+  .mtop small{display:block;font-size:12px;color:#6b7c8f;margin-top:2px;line-height:1.3}
+  .pill{flex:none;font-size:12px;font-weight:500;padding:4px 10px;border-radius:999px;border:1px solid #2a3542;color:#9fb3c8;background:#101823}
+  .pill.on{color:#7ee2a8;border-color:#1f6b45;background:rgba(46,160,100,.14)}
+  .pill.off{color:#ffcf7a;border-color:#8a5a14;background:rgba(220,150,40,.14)}
+  .card.mus{background:linear-gradient(180deg,#0e1622,#0b1118);transition:border-color .3s,box-shadow .3s}
+  .card.mus.need{border-color:#8a5a14;box-shadow:0 0 22px rgba(220,150,40,.12)}
+  .steps{margin:0;padding:0 16px 4px 38px;font-size:13px;line-height:1.5;color:#9fb3c8}
+  .steps li{margin:4px 0}
+  .steps b{color:#e6eef7;font-weight:500}
+  .mbtns{display:flex;flex-direction:column;gap:8px;padding:8px 16px 14px}
+  #hp .card .mbtns button{width:100%;min-height:44px;font-size:15px;border-radius:12px;text-align:center}
+  #hp .card button.prim{background:#2b6cb0;color:#fff}
+  #dg{font-size:13px;line-height:1.5;color:#9fb3c8;margin-top:8px}
+  .dgl{display:flex;gap:8px;align-items:flex-start;padding:5px 0}
+  .dgl span:first-child{flex:none;width:20px;text-align:center}
+  .dgl span:last-child{min-width:0;overflow-wrap:anywhere}
+  html.light #hp .sec{color:#7a8795}
+  html.light .ic{background:#e6eaf0}
+  html.light .mtop b{color:#111}
+  html.light .mtop small{color:#7a8795}
+  html.light .pill{background:#eef1f5;border-color:#cfd6de;color:#5b6b7c}
+  html.light .pill.on{color:#16794a;border-color:#8fd1ad;background:#e4f5ec}
+  html.light .pill.off{color:#8a5200;border-color:#e3b66a;background:#fff2dc}
+  html.light .card.mus{background:#f4f6f9}
+  html.light .card.mus.need{border-color:#e3b66a;box-shadow:none}
+  html.light .steps{color:#5b6b7c}
+  html.light .steps b{color:#111}
+  html.light #hp .card button.prim{background:#2b6cb0;color:#fff}
+  html.light #dg{color:#4a5968}
 </style>
 </head>
 <body>
@@ -145,30 +184,59 @@
 
 <div id="hp">
   <div class="hd"><h2>OTO</h2><button id="hpx" aria-label="Fechar">✕</button></div>
-  <div class="card">
-    <div class="rsec">Escuta</div>
-    <div class="row"><div><b>Segundo plano</b><small>Diga “Olá Oto” com o celular desbloqueado</small></div><input type="checkbox" class="sw" id="bg"></div>
-    <div class="row"><div><b>Tela apagada</b><small id="battxt">Deixa o Oto vivo com a tela apagada</small></div><button id="batbtn">Liberar</button></div>
-    <div class="row"><div><b>Mãos livres</b><small>Escuta sozinho depois de responder</small></div><input type="checkbox" class="sw" id="hf"></div>
-    <div class="rsec">Voz</div>
-    <div class="row"><div><b>Voz do Oto</b><small>Voz natural do Gemini</small></div><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
-    <div class="row"><div><b>Volume do Oto</b><small>Volume da voz (junto com o do celular)</small></div><input type="range" class="rg" id="vol" min="0" max="100"></div>
-    <div class="rsec">Aparência</div>
-    <div class="row"><div><b>Modo claro</b><small>Fundo branco em vez de preto</small></div><input type="checkbox" class="sw" id="lt"></div>
-    <div class="row" id="lumrow" style="display:none"><div><b>Claridade</b><small>Quão claro fica o fundo</small></div><input type="range" class="rg" id="lum" min="0" max="100"></div>
-    <div class="rsec">Música</div>
-    <div class="row"><div><b>Letras na tela</b><small>Letra sincronizada do YouTube Music</small></div><input type="checkbox" class="sw" id="lyrsw"></div>
-    <div class="row"><div><b>Equalizador inteligente</b><small>Ajusta o som ao gênero da música (experimental)</small></div><input type="checkbox" class="sw" id="eqsw"></div>
-    <div class="row" style="display:block"><b>Diagnóstico do modo música</b><div id="dg" style="white-space:pre-line;font-size:13px;line-height:1.7;color:#9fb3c8;margin-top:6px">Verificando…</div><div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button id="dgperm">Dar acesso às notificações</button><button id="dginfo">Liberar configurações restritas</button></div></div>
-    <div class="rsec">Negócio</div>
-    <div class="row"><div><b>Distribuidora</b><small>Lista de preços, saídas do dia e PDF</small></div><button id="distbtn">Abrir</button></div>
-    <div class="rsec">App</div>
-    <div class="row"><div><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
-    <div class="row"><div><b>Atualização</b><small id="updtxt">Versão do app</small></div><button id="updbtn">Buscar</button></div>
+  <div id="hbody">
+  <div class="sec">Modo música</div>
+  <div class="card mus" id="muscard">
+    <div class="mtop">
+      <span class="ic">🎵</span>
+      <div class="tx"><b>Acesso às notificações</b><small id="notsub">Necessário para o Oto saber qual música está tocando e acompanhar a batida</small></div>
+      <span id="notpill" class="pill na">Verificando…</span>
+    </div>
+    <ol id="notsteps" class="steps" style="display:none">
+      <li>Toque em <b>Dar acesso às notificações</b></li>
+      <li>Na lista que abrir, ative o <b>Oto</b></li>
+      <li>Se o Android disser “configurações restritas”, toque em <b>Liberar configurações restritas</b>, abra o menu ⋮ e escolha <b>Permitir configurações restritas</b></li>
+    </ol>
+    <div class="mbtns"><button id="dgperm" class="prim">Dar acesso às notificações</button><button id="dginfo">Liberar configurações restritas</button></div>
+    <div class="row"><span class="ic">🎤</span><div class="tx"><b>Letras na tela</b><small>Letra sincronizada do YouTube Music</small></div><input type="checkbox" class="sw" id="lyrsw"></div>
+    <div class="row"><span class="ic">🎚️</span><div class="tx"><b>Equalizador inteligente</b><small id="eqtxt">Ajusta o som ao gênero da música (experimental)</small></div><input type="checkbox" class="sw" id="eqsw"></div>
+    <div class="row" style="display:block"><b>Diagnóstico do modo música</b><div id="dg"><div class="dgl"><span>➖</span><span>Verificando…</span></div></div></div>
   </div>
+
+  <div class="sec">Escuta</div>
+  <div class="card">
+    <div class="row"><span class="ic">🌙</span><div class="tx"><b>Segundo plano</b><small>Diga “Olá Oto” com o celular desbloqueado</small></div><input type="checkbox" class="sw" id="bg"></div>
+    <div class="row"><span class="ic">🔋</span><div class="tx"><b>Tela apagada</b><small id="battxt">Deixa o Oto vivo com a tela apagada</small></div><button id="batbtn">Liberar</button></div>
+    <div class="row"><span class="ic">👂</span><div class="tx"><b>Mãos livres</b><small>Escuta sozinho depois de responder</small></div><input type="checkbox" class="sw" id="hf"></div>
+  </div>
+
+  <div class="sec">Voz</div>
+  <div class="card">
+    <div class="row"><span class="ic">🗣️</span><div class="tx"><b>Voz do Oto</b><small>Voz natural do Gemini</small></div><select id="vz"><option value="f">Feminina</option><option value="m">Masculina</option></select></div>
+    <div class="row"><span class="ic">🔊</span><div class="tx"><b>Volume do Oto</b><small>Volume da voz (junto com o do celular)</small></div><input type="range" class="rg" id="vol" min="0" max="100"></div>
+  </div>
+
+  <div class="sec">Aparência</div>
+  <div class="card">
+    <div class="row"><span class="ic">☀️</span><div class="tx"><b>Modo claro</b><small>Fundo branco em vez de preto</small></div><input type="checkbox" class="sw" id="lt"></div>
+    <div class="row" id="lumrow" style="display:none"><span class="ic">🔆</span><div class="tx"><b>Claridade</b><small>Quão claro fica o fundo</small></div><input type="range" class="rg" id="lum" min="0" max="100"></div>
+  </div>
+
+  <div class="sec">Negócio</div>
+  <div class="card">
+    <div class="row"><span class="ic">🧾</span><div class="tx"><b>Distribuidora</b><small>Lista de preços, saídas do dia e PDF</small></div><button id="distbtn">Abrir</button></div>
+  </div>
+
+  <div class="sec">App</div>
+  <div class="card">
+    <div class="row"><span class="ic">🔑</span><div class="tx"><b>Chave da API</b><small>Claude ou Gemini</small></div><button id="keybtn">Alterar</button></div>
+    <div class="row"><span class="ic">⬇️</span><div class="tx"><b>Atualização</b><small id="updtxt">Versão do app</small></div><button id="updbtn">Buscar</button></div>
+  </div>
+
   <h3>Conversa</h3>
   <div id="log"></div>
   <button id="clr">Apagar memória e histórico</button>
+  </div>
 </div>
 <div id="dp">
   <div class="hd"><h2>DISTRIBUIDORA</h2><button id="dpclose" aria-label="Fechar">✕</button></div>
@@ -237,7 +305,7 @@ function openUrl(u){ try{ const L = native && Cap.Plugins && Cap.Plugins.AppLaun
 const cv = document.getElementById("c"), ctx = cv.getContext("2d");
 let W, H, R, D, land = false, CX = 0, CY = 0;
 function resize(){
-  const d = devicePixelRatio || 1;
+  const d = Math.min(devicePixelRatio || 1, 2);
   W = innerWidth; H = innerHeight;
   cv.width = W*d; cv.height = H*d;
   ctx.setTransform(d,0,0,d,0,0);
@@ -260,13 +328,49 @@ const rings = [
 ];
 
 let ease = 0;
+const TAU = 6.2832;
+/* Desenho em lotes: em vez de 1 fill por ponto (~1500 por quadro), agrupa por faixa de opacidade (10 fills). */
+const NB = 10, CAP = 2600, bk = [], bn = new Int32Array(NB);
+for(let i=0;i<NB;i++) bk.push(new Float32Array(CAP*3));
 function dot(x,y,z,s,a){
   const k = D/(D-z);
   const al = Math.max(.08, Math.min(1, (z/R+1.7)/3.4)) * a;
-  ctx.globalAlpha = al*ease;
-  ctx.beginPath();
-  ctx.arc(CX + x*k, CY + y*k, s*k, 0, 6.2832);
-  ctx.fill();
+  put(CX + x*k, CY + y*k, s*k, al);
+}
+function put(px,py,r,al){
+  let b = (al*NB)|0; if(b < 0) return; if(b >= NB) b = NB-1;
+  const n = bn[b]; if(n >= CAP) return;
+  const A = bk[b], o = n*3; A[o] = px; A[o+1] = py; A[o+2] = r; bn[b] = n+1;
+}
+function flush(){
+  for(let b=0;b<NB;b++){
+    const n = bn[b]; if(!n) continue;
+    const A = bk[b]; ctx.globalAlpha = (b+.5)/NB; ctx.beginPath();
+    for(let i=0,o=0;i<n;i++,o+=3){ const r = A[o+2]; ctx.moveTo(A[o]+r, A[o+1]); ctx.arc(A[o], A[o+1], r, 0, TAU); }
+    ctx.fill(); bn[b] = 0;
+  }
+}
+/* gerador pseudo-aleatório fixo (a montagem da intro é sempre igual) */
+function mulberry(a){ return function(){ a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const rnd = mulberry(77);
+/* Intro inspirada no vídeo: cada ponto nasce espalhado (explosão) e se junta formando globo + órbitas */
+const INTRO = 3.4;
+function scat(n){ const a = new Float32Array(n*4); for(let i=0;i<n;i++){ const u = rnd()*2-1, th = rnd()*TAU, r = Math.sqrt(1-u*u), m = 1.6 + rnd()*2.6; a[i*4] = Math.cos(th)*r*m; a[i*4+1] = u*m; a[i*4+2] = Math.sin(th)*r*m; a[i*4+3] = rnd(); } return a; }
+const sphS = scat(N); rings.forEach(g => { g.S = scat(g.n); g.c = new Float32Array(g.n); g.s = new Float32Array(g.n); for(let i=0;i<g.n;i++){ const a = i/g.n*TAU; g.c[i] = Math.cos(a); g.s[i] = Math.sin(a); } });
+const oe = x => 1 - Math.pow(1 - x, 3);
+function prog(te, dl){ const p = (te - dl*.5) / .5; return p <= 0 ? 0 : p >= 1 ? 1 : oe(p); }
+/* campo de estrelas (como no vídeo): cintilam e, no modo música, sobem devagar */
+const STARS = 70, st = new Float32Array(STARS*5);
+for(let i=0;i<STARS;i++){ st[i*5] = rnd(); st[i*5+1] = rnd(); st[i*5+2] = .5 + rnd()*1.1; st[i*5+3] = rnd()*TAU; st[i*5+4] = .4 + rnd()*.9; }
+/* cometas: pontos brilhantes com rastro, percorrendo as órbitas */
+const comets = [{r:0, a:0, v:.9}, {r:1, a:2.1, v:-.7}, {r:2, a:4.0, v:1.1}, {r:4, a:1.0, v:-.45}];
+let _x = 0, _y = 0, _z = 0;
+function ringXYZ(g, ca, sa, cs, sn, cz, sz, ex){
+  const x = ca*g.rad, z = sa*g.rad;
+  const y1 = -z*sn, z1 = z*cs;
+  const x2 = x*cz - y1*sz, y2 = x*sz + y1*cz;
+  if(ex && !g.oy){ const ce = Math.cos(ex), se = Math.sin(ex); _x = x2; _y = y2*ce - z1*se; _z = y2*se + z1*ce; }
+  else{ _x = x2; _y = y2 + g.oy; _z = z1; }
 }
 
 let light = false; try{ light = localStorage.getItem("oto_tema") === "light"; }catch(e){}
@@ -285,61 +389,124 @@ function aplicarTema(){
 }
 function setTema(v){ light = v; try{ localStorage.setItem("oto_tema", v ? "light" : "dark"); }catch(e){} aplicarTema(); }
 let musicOn = false, musicLvl = -1, musLv = 0, beat = 0, avgB = 0, lastBeat = 0, bv = 1;
+/* amostras de batida da faixa atual (usadas pelo equalizador quando não há como saber o gênero) */
+const eqAn = {ts: [], lvl: 0, n: 0};
 function amostraMusica(bass){
   const agora = performance.now();
   avgB += (bass - avgB) * 0.08;
-  if(bass > avgB * 1.3 + 2 && agora - lastBeat > 170){ beat = 1; lastBeat = agora; }
+  if(bass > avgB * 1.3 + 2 && agora - lastBeat > 170){ beat = 1; lastBeat = agora; if(eqAn.ts.length < 400) eqAn.ts.push(agora); }
 }
-let t = 0, state = "idle", en = .15, barAmp = .08;
+let t = 0, state = "idle", en = .15, barAmp = .08, vm = 0, angY = 0, angV = 0, lastF = 0;
 const target = {idle:.15, listening:.55, thinking:.85, speaking:1};
+const sm = (f, k) => 1 - Math.pow(1 - f, k);   // suavização independente da taxa de quadros (60/90/120 Hz)
+const THIN = [{rad:1.5, tx:.30, tz:.10, oy:0, f:0}, {rad:1.68, tx:.24, tz:-.08, oy:0, f:1.7}];
+rings.forEach(g => { g.ph = 0; });
 
-function frame(){
-  t += .016;
+function frame(now){
+  requestAnimationFrame(frame);
+  now = now || performance.now();
+  let dt = lastF ? (now - lastF)/1000 : .016; lastF = now;
+  if(dt > .05) dt = .05; else if(dt < .001) dt = .001;
+  if(document.hidden) return;                    // sem desenhar com o app em segundo plano: zero CPU
+  const k = dt/.016;
+  t += dt;
   const mus = musicOn && state === "idle";
-  beat *= .86;
+  beat *= Math.pow(.86, k);
   if(mus && musicLvl < 0) beat = Math.max(beat, Math.pow(Math.max(0, Math.sin(t*12.566)), 8));
-  bv += ((mus ? 0 : 1) - bv)*.15;
-  musLv += ((mus ? (musicLvl >= 0 ? Math.min(1, musicLvl) : 0.4 + 0.4*Math.pow(Math.max(0, Math.sin(t*6.2)), 2)) : 0) - musLv)*.25;
-  en += ((mus ? .6 : target[state]) - en)*.05;
+  bv += ((mus ? 0 : 1) - bv)*sm(.15, k);
+  musLv += ((mus ? (musicLvl >= 0 ? Math.min(1, musicLvl) : 0.4 + 0.4*Math.pow(Math.max(0, Math.sin(t*6.2)), 2)) : 0) - musLv)*sm(.25, k);
+  en += ((mus ? .6 : target[state]) - en)*sm(.05, k);
+  vm += ((mus ? 1 : 0) - vm)*sm(.04, k);        // 0 = giro lateral (normal) · 1 = giro vertical, de baixo para cima (modo música)
   ease = 1 - Math.pow(1 - Math.min(1, t/2), 3); const RS = R*(.55 + .45*ease);
+  const te = Math.min(1, t/INTRO), intro = te < 1;
   const pulse = ((1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1))) * (1 + .04*musLv + .17*beat);
   ctx.clearRect(0,0,W,H);
-  ctx.fillStyle = state==="listening" ? (light ? "#1f6fe0" : "#bfe3ff") : (light ? "#111" : "#fff");
+  const cor = state==="listening" ? (light ? "#1f6fe0" : "#bfe3ff") : (light ? "#111" : "#fff");
+  ctx.fillStyle = cor; ctx.strokeStyle = cor;
 
-  const ay = t*(.25+en*.55), ax = .35, cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
-  for(const p of sph){
-    const x1 = p[0]*cy + p[2]*sy, z1 = -p[0]*sy + p[2]*cy;
-    const y2 = p[1]*cx - z1*sx, z2 = p[1]*sx + z1*cx;
-    dot(x1*RS*pulse, y2*RS*pulse, z2*RS*pulse, 1.25 + .7*beat, .95);
+  // rotação: acumuladores (sem saltos quando a velocidade muda). No modo música o globo gira na vertical, subindo pela frente.
+  const sp = .25 + en*.55;
+  angY += dt*sp*(1 - vm);
+  angV += dt*(sp*1.3 + beat*2.2)*vm;
+  if(angV > TAU) angV -= TAU;
+
+  // estrelas ao fundo: cintilam; no modo música sobem acompanhando a batida
+  const sf = Math.min(1, t/1.4)*(light ? .3 : .75), up = .004 + vm*(.03 + .06*musLv + .03*beat);
+  for(let i=0;i<STARS;i++){
+    const o = i*5; let y = st[o+1] - dt*st[o+4]*up; if(y < -.01) y += 1.02; st[o+1] = y;
+    put(st[o]*W, y*H, st[o+2], (.18 + .6*(.5 + .5*Math.sin(t*st[o+4]*1.4 + st[o+3])))*sf);
   }
 
-  for(const g of rings){
-    const spin = t*g.sp*(1+en), cs = Math.cos(g.tx), sn = Math.sin(g.tx), cz = Math.cos(g.tz), sz = Math.sin(g.tz);
+  // órbitas finas (linhas), respiram com a batida
+  ctx.lineWidth = .7;
+  for(let q=0;q<THIN.length;q++){
+    const g = THIN[q], tx = g.tx + .07*Math.sin(t*.35 + g.f), tz = g.tz + .08*Math.sin(t*.27 + g.f);
+    const cs = Math.cos(tx), sn = Math.sin(tx), cz = Math.cos(tz), sz = Math.sin(tz), sc = RS*(1 + .06*beat)*Math.min(1, te*1.6);
+    ctx.globalAlpha = (light ? .2 : .26)*Math.min(1, t/1.8); ctx.beginPath();
+    for(let i=0;i<=72;i++){ const a = i/72*TAU; ringXYZ(g, Math.cos(a), Math.sin(a), cs, sn, cz, sz, 0); const kk = D/(D - _z*sc); const px = CX + _x*sc*kk, py = CY + _y*sc*kk; if(i) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.stroke();
+  }
+
+  // globo de pontos (com montagem da intro: cada ponto vem de um lugar e se encaixa)
+  const cy = Math.cos(angY), sy = Math.sin(angY), ax = .35 + angV, cx = Math.cos(ax), sx = Math.sin(ax);
+  const ps = RS*pulse, bs = 1.25 + .7*beat;
+  for(let i=0;i<N;i++){
+    const p = sph[i], x1 = p[0]*cy + p[2]*sy, z1 = -p[0]*sy + p[2]*cy;
+    const y2 = p[1]*cx - z1*sx, z2 = p[1]*sx + z1*cx;
+    let X = x1*ps, Y = y2*ps, Z = z2*ps, q = 1;
+    if(intro){ q = prog(te, sphS[i*4+3]); if(q <= .004) continue; const m = (1 - q)*R; X += sphS[i*4]*m; Y += sphS[i*4+1]*m; Z += sphS[i*4+2]*m; }
+    dot(X, Y, Z, bs, .95*q);
+  }
+
+  // órbitas pontilhadas
+  const rb = RS*(1 + .1*beat);
+  for(let gi=0; gi<rings.length; gi++){
+    const g = rings[gi];
+    g.ph += dt*g.sp*(1 + en);
+    const cS = Math.cos(g.ph), sS = Math.sin(g.ph);
+    const cs = Math.cos(g.tx), sn = Math.sin(g.tx), cz = Math.cos(g.tz), sz = Math.sin(g.tz);
     for(let i=0;i<g.n;i++){
-      const a = i/g.n*6.2832 + spin;
-      let x = Math.cos(a)*g.rad, y = 0, z = Math.sin(a)*g.rad;
-      let y1 = y*cs - z*sn, z1 = y*sn + z*cs;        // inclina em X
-      let x2 = x*cz - y1*sz, y2 = x*sz + y1*cz;       // inclina em Z
-      dot(x2*RS*(1 + .1*beat), (y2 + g.oy)*RS*(1 + .1*beat), z1*RS*(1 + .1*beat), 1, .8);
+      const ca = g.c[i]*cS - g.s[i]*sS, sa = g.s[i]*cS + g.c[i]*sS;
+      ringXYZ(g, ca, sa, cs, sn, cz, sz, angV);
+      let X = _x*rb, Y = _y*rb, Z = _z*rb, q = 1;
+      if(intro){ q = prog(te, g.S[i*4+3]); if(q <= .004) continue; const m = (1 - q)*R; X += g.S[i*4]*m; Y += g.S[i*4+1]*m; Z += g.S[i*4+2]*m; }
+      dot(X, Y, Z, 1, .8*q);
     }
   }
+
+  // cometas com rastro (como as faíscas que percorrem as órbitas do vídeo)
+  const qc = Math.max(0, Math.min(1, (te - .55)/.45));
+  if(qc > 0){
+    for(let ci=0; ci<comets.length; ci++){
+      const c = comets[ci], g = rings[c.r];
+      c.a += dt*c.v*(1 + en*.8);
+      const cs = Math.cos(g.tx), sn = Math.sin(g.tx), cz = Math.cos(g.tz), sz = Math.sin(g.tz), dir = c.v > 0 ? 1 : -1;
+      for(let j=0;j<10;j++){
+        const a = c.a - dir*j*.075;
+        ringXYZ(g, Math.cos(a), Math.sin(a), cs, sn, cz, sz, angV);
+        const f = 1 - j/10;
+        if(j === 0) dot(_x*rb, _y*rb, _z*rb, 5.2, .16*qc);
+        dot(_x*rb, _y*rb, _z*rb, .8 + 1.5*f, (.25 + .75*f)*qc);
+      }
+    }
+  }
+  flush();
+
   // três barras de pontos: se mexem enquanto você fala
   const ta = state==="listening" ? 1 : state==="thinking" ? .45 : state==="speaking" ? .3 : mus ? .2 + .8*musLv : .08;
-  barAmp += (ta - barAmp)*.12;
+  barAmp += (ta - barAmp)*sm(.12, k);
   const bx = land ? W*.7 : W/2, by = land ? H*.7 : H - 86;
-  ctx.fillStyle = state==="listening" ? (light ? "#1f6fe0" : "#bfe3ff") : (light ? "#111" : "#fff");
   for(let c=-1;c<=1;c++){
     const w = .5 + .5*Math.sin(t*(state==="listening" ? 7 : mus ? 9 : 2.5) + c*1.7 + c*c*.8);
     const rows = 1 + Math.round(w*barAmp*5);
-    for(let k=-rows;k<=rows;k++){
-      ctx.globalAlpha = (.95 - Math.abs(k)*.08)*ease*bv;
-      ctx.beginPath(); ctx.arc(bx + c*30, by + k*8, 1.9, 0, 6.2832); ctx.fill();
+    for(let kk=-rows;kk<=rows;kk++){
+      ctx.globalAlpha = (.95 - Math.abs(kk)*.08)*ease*bv;
+      ctx.beginPath(); ctx.arc(bx + c*30, by + kk*8, 1.9, 0, TAU); ctx.fill();
     }
   }
   ctx.globalAlpha = 1;
-  requestAnimationFrame(frame);
 }
-frame();
+requestAnimationFrame(frame);
 
 /* ---------- Voz ---------- */
 const txt = document.getElementById("txt");
@@ -617,7 +784,7 @@ document.getElementById("keybtn").onclick = () => { hp.classList.remove("show");
 bgSync();
 const vz = document.getElementById("vz");
 vz.onchange = () => { genero = vz.value; try{ localStorage.setItem("oto_voz", genero); }catch(e){} if(BG && chip.classList.contains("on")) BG.start(bgArgs()).catch(() => {}); stopTalking(); hp.classList.remove("show"); speak("Oi, eu sou o Oto. Essa é a minha voz."); };
-document.getElementById("menu").onclick = () => { bgSync(); vz.value = genero; hf.checked = handsfree; renderLog(); hp.classList.add("show"); };
+document.getElementById("menu").onclick = () => { bgSync(); vz.value = genero; hf.checked = handsfree; renderLog(); hp.classList.add("show"); const hb = document.getElementById("hbody"); if(hb) hb.scrollTop = 0; renderDg(true); };
 document.getElementById("hpx").onclick = () => hp.classList.remove("show");
 hf.onchange = () => {
   handsfree = hf.checked; empties = 0;
@@ -975,7 +1142,8 @@ aplicarTema();
 
 if(native){
   const BGm = Cap.Plugins && Cap.Plugins.OtoBg;
-  if(BGm && BGm.musicLevel) setInterval(() => { if(document.hidden) return; BGm.musicLevel().then(r => { musicOn = ytm.perm ? (ytm.pkg === YTM_PKG && ytm.playing && !!r.active) : !!r.active; if(r.active) capturaOk = r.level >= 0; musicLvl = r.level; if(r.active && r.level >= 0 && r.bass >= 0) amostraMusica(r.bass); }).catch(() => {}); }, 50);
+  let lvBusy = false;
+  if(BGm && BGm.musicLevel) setInterval(() => { if(document.hidden || lvBusy) return; lvBusy = true; BGm.musicLevel().then(r => { lvBusy = false; musicOn = ytm.perm ? (ytm.pkg === YTM_PKG && ytm.playing && !!r.active) : !!r.active; if(r.active) capturaOk = r.level >= 0; musicLvl = r.level; if(r.active && r.level >= 0 && r.bass >= 0) amostraMusica(r.bass); }).catch(() => { lvBusy = false; }); }, 50);
   else if(BGm && BGm.musicState) setInterval(() => { if(document.hidden) return; BGm.musicState().then(r => { musicOn = !!r.active; }).catch(() => {}); }, 2000);
 }
 
@@ -995,7 +1163,7 @@ function parseLrc(txt){
   });
   return out.sort((a, b) => a.t - b.t);
 }
-function indiceLetra(lista, posMs){ let i = -1; for(let k = 0; k < lista.length; k++){ if(lista[k].t <= posMs) i = k; else break; } return i; }
+function indiceLetra(lista, posMs){ let lo = 0, hi = lista.length - 1, i = -1; while(lo <= hi){ const m = (lo + hi) >> 1; if(lista[m].t <= posMs){ i = m; lo = m + 1; } else hi = m - 1; } return i; }
 async function carregarLetra(){
   const chave = ytm.title + "|" + ytm.artist;
   if(!ytm.perm || ytm.pkg !== YTM_PKG || !ytm.title){ if(lyrKey){ lyrKey = ""; lyr = []; } lyrEstado = "sem música do YouTube Music"; return; }
@@ -1008,23 +1176,48 @@ async function carregarLetra(){
     else lyrEstado = r.found ? "só texto, sem sincronia" : (r.err ? "erro na busca" : "não encontrada para esta música");
   }catch(e){ lyrEstado = "erro na busca"; }
 }
-function renderDg(){
+let dgKH = "", dgKL = "";
+function renderDg(force){
   const el = document.getElementById("dg"); if(!el) return;
-  if(!PM || !PM.musicInfo){ el.textContent = "Só funciona no app instalado, na versão completa."; return; }
+  const pill = document.getElementById("notpill"), steps = document.getElementById("notsteps"), sub = document.getElementById("notsub");
+  const card = document.getElementById("muscard"), bperm = document.getElementById("dgperm");
   const ok = b => b ? "✅" : "❌", L = [];
-  if(!ytm.decl){
-    L.push("➖ Esta versão do app não inclui o acesso às notificações (o Play Protect bloqueia a instalação quando ele existe). Por isso a esfera reage a qualquer áudio e não há letras.");
-  }else
-  L.push(ok(ytm.perm) + " Acesso às notificações: " + (ytm.perm ? "ativo" : "falta ativar"));
-  if(ytm.perm){
-    if(ytm.pkg === YTM_PKG) L.push((ytm.playing ? "✅ YouTube Music tocando: " : "⏸ YouTube Music pausado: ") + (ytm.title || "?") + " — " + (ytm.artist || "?"));
-    else L.push("❌ YouTube Music não detectado" + (ytm.pkg ? " (está tocando: " + ytm.pkg + ")" : ""));
-    L.push((lyr.length ? "✅" : "❌") + " Letra: " + lyrEstado);
+  const temPM = !!(PM && PM.musicInfo);
+  let ps = "na", pt = "Indisponível";
+  if(!temPM){ L.push(["➖", "Só funciona no app instalado, na versão completa."]); }
+  else{
+    if(!ytm.decl){
+      L.push(["➖", "Esta versão do app não inclui o acesso às notificações (o Play Protect bloqueia a instalação quando ele existe). Por isso a esfera reage a qualquer áudio e não há letras."]);
+    }else{
+      ps = ytm.perm ? "on" : "off"; pt = ytm.perm ? "Ativo" : "Falta ativar";
+      L.push([ok(ytm.perm), "Acesso às notificações: " + (ytm.perm ? "ativo" : "falta ativar")]);
+    }
+    if(ytm.perm){
+      if(ytm.pkg === YTM_PKG) L.push([ytm.playing ? "✅" : "⏸", (ytm.playing ? "YouTube Music tocando: " : "YouTube Music pausado: ") + (ytm.title || "?") + " — " + (ytm.artist || "?")]);
+      else L.push(["❌", "YouTube Music não detectado" + (ytm.pkg ? " (está tocando: " + ytm.pkg + ")" : "")]);
+      L.push([lyr.length ? "✅" : "❌", "Letra: " + lyrEstado]);
+    }
+    L.push([capturaOk === null ? "➖" : ok(capturaOk), "Captura do áudio para a batida: " + (capturaOk === null ? "aguardando música" : capturaOk ? "ok" : "bloqueada pelo Android (usa pulso fixo)")]);
+    if(eqOn) L.push([eqEstado.startsWith("aplicado") ? "✅" : "➖", "Equalizador: " + eqEstado]);
+    if(ytm.err) L.push(["⚠", ytm.err]);
   }
-  L.push((capturaOk === null ? "➖" : ok(capturaOk)) + " Captura do áudio para a batida: " + (capturaOk === null ? "aguardando música" : capturaOk ? "ok" : "bloqueada pelo Android (usa pulso fixo)"));
-  if(eqOn) L.push((eqEstado.startsWith("aplicado") ? "✅" : "➖") + " Equalizador: " + eqEstado);
-  if(ytm.err) L.push("⚠ " + ytm.err);
-  el.textContent = L.join("\n");
+  const subTxt = !temPM || !ytm.decl ? "Letras na tela, batida e equalizador com o YouTube Music" :
+    !ytm.perm ? "Necessário para o Oto saber qual música está tocando e acompanhar a batida" :
+    (ytm.pkg === YTM_PKG && ytm.title) ? "♪ " + ytm.title + (ytm.artist ? " — " + ytm.artist : "") : "Tudo pronto. Toque uma música no YouTube Music";
+  const falta = temPM && ytm.decl && !ytm.perm, kh = ps + "|" + subTxt;
+  if(force || kh !== dgKH){
+    dgKH = kh;
+    if(pill){ pill.className = "pill " + ps; pill.textContent = pt; }
+    if(sub) sub.textContent = subTxt;
+    if(steps) steps.style.display = falta ? "block" : "none";
+    if(card) card.classList.toggle("need", falta);
+    if(bperm) bperm.classList.toggle("prim", !(temPM && ytm.decl && ytm.perm));
+  }
+  const kl = JSON.stringify(L);
+  if(!force && (kl === dgKL || !hp.classList.contains("show"))) return;   // menu fechado ou nada mudou: não mexe no DOM
+  dgKL = kl;
+  el.textContent = "";
+  L.forEach(l => { const d = document.createElement("div"); d.className = "dgl"; const i = document.createElement("span"); i.textContent = l[0]; const x = document.createElement("span"); x.textContent = l[1]; d.appendChild(i); d.appendChild(x); el.appendChild(d); });
 }
 /* ---------- Equalizador inteligente (experimental) e tela apagada ---------- */
 const EQ_PRESETS = {
@@ -1033,45 +1226,132 @@ const EQ_PRESETS = {
   mpb:{g:[1,2,2,2,1], b:100}, pagode:{g:[2,2,1,2,1], b:150}, forro:{g:[2,2,1,2,0], b:150},
   classica:{g:[0,0,0,1,2], b:0}, outro:{g:[1,0,0,1,1], b:100}
 };
-let eqOn = false, eqEstado = "desligado", eqKey = "";
+const EQ_NOMES = {sertanejo:"Sertanejo", funk:"Funk", eletronica:"Eletrônico", pop:"Pop", rock:"Rock", hiphop:"Hip hop", mpb:"MPB", pagode:"Pagode", forro:"Forró", classica:"Clássica", outro:"Padrão"};
+/* Qualidade primeiro: o formato da curva de cada estilo é mantido, mas o maior reforço é limitado a +3 dB
+   (o resto desce junto) e o reforço de graves a 300. Assim o sinal nunca estoura e não distorce. */
+function eqSeguro(pr){
+  let g = pr.g.map(v => Math.max(-6, Math.min(6, v)));
+  const m = Math.max.apply(null, g);
+  if(m > 3){ const d = m - 3; g = g.map(v => Math.round((v - d)*10)/10); }
+  return {g: g, b: Math.max(0, Math.min(300, pr.b))};
+}
+/* Dicionário local (funciona sem internet): artista ou palavra-chave → gênero */
+const GEN_DICT = {
+  sertanejo:["sertanejo","gusttavo lima","jorge e mateus","marilia mendonca","henrique e juliano","zeze di camargo","bruno e marrone","chitaozinho","maiara e maraisa","ana castela","luan santana","michel telo","matheus e kauan","fernando e sorocaba","gustavo mioto","israel e rodolffo","lauana prado","simone mendes","murilo huff","leonardo","victor e leo","cesar menotti","edson e hudson","hugo e guilherme","clayton e romulo","joao bosco e vinicius","george henrique","diego e victor hugo","thaeme","bruno e barretto","munhoz e mariano","joao neto e frederico"],
+  funk:["funk","tamborzao","kondzilla","dennis dj","kevinho","tz da coronel","dj rennan","mc kevin","mc poze","mc ryan","mc cabelinho","mc livinho","mc hariel","mc ig","mc don juan","ludmilla","pocah"],
+  eletronica:["eletronica","electronic","edm"," house ","techno","alok","vintage culture","martin garrix","david guetta","calvin harris","avicii","tiesto","marshmello","zedd","skrillex","kygo","swedish house mafia","illenium","deadmau5","chainsmokers","dj snake","cat dealers","liu","kvsh","mestiza","sevenn","armin van buuren","daft punk","major lazer"],
+  rock:["rock","legiao urbana","capital inicial","paralamas","barao vermelho","nirvana","queen","ac dc","metallica","guns n roses","foo fighters","linkin park","red hot chili peppers","pearl jam","u2","led zeppelin","pink floyd","rolling stones","beatles","scorpions","bon jovi","aerosmith","cpm 22","charlie brown","skank","pitty","raimundos","titas","biquini cavadao","engenheiros do hawaii","cazuza","ira ","nenhum de nos","detonautas","imagine dragons","green day","maroon 5"],
+  pop:["taylor swift","dua lipa","ariana grande","ed sheeran","bruno mars","justin bieber","the weeknd","billie eilish","harry styles","katy perry","shakira","rihanna","lady gaga","anitta","sabrina carpenter","olivia rodrigo","coldplay","adele","ivete sangalo","claudia leitte","jota quest","ze vaqueiro","sza","doja cat","miley cyrus","selena gomez","demi lovato","camila cabello","lana del rey"],
+  hiphop:["hip hop","hiphop"," rap ","racionais","emicida","djonga","criolo","baco exu","kendrick lamar","drake","eminem","travis scott","50 cent","jay z","matue","l7nnon","filipe ret","orochi","mano brown","xama","hungria","post malone","kanye","snoop dogg","tyler the creator","sabotage","bk "],
+  pagode:["pagode","samba","grupo revelacao","ferrugem","thiaguinho","sorriso maroto","menos e mais","turma do pagode","pixote","belo","dilsinho","exaltasamba","raca negra","fundo de quintal","zeca pagodinho","mumuzinho","jeito moleque","sambatuque","revelacao","swing e simpatia","negritude junior","art popular","ao cubo"],
+  forro:["forro","piseiro","vaqueiro","luiz gonzaga","falamansa","wesley safadao","xand aviao","calcinha preta","joao gomes","mari fernandez","dorgival","flavio jose","nattan","taty girl","avioes do forro","limao com mel","jonas esticado","ze neto e cristiano"],
+  mpb:["mpb","caetano veloso","gilberto gil","chico buarque","djavan","maria bethania","gal costa","milton nascimento","elis regina","marisa monte","tim maia","jorge ben jor","tom jobim","vinicius de moraes","bossa nova","lenine","ney matogrosso","gonzaguinha","ana carolina","vanessa da mata","seu jorge"],
+  classica:["classica","orquestra","orchestra","symphony","sinfonia","concerto","sonata","beethoven","mozart","bach","chopin","vivaldi","tchaikovsky"]
+};
+/* palavras que, escritas no título, álbum ou artista, já dizem o gênero */
+const GEN_WORDS = {sertanejo:["sertanejo"], funk:["funk","tamborzao"], eletronica:["eletronica","electronic","edm","techno"], rock:["rock"], hiphop:["hip hop","hiphop"], pagode:["pagode","samba"], forro:["forro","piseiro"], mpb:["mpb","bossa nova"], classica:["classica","orquestra","sinfonia","symphony"]};
+const hasWord = (txt, w) => txt.includes(" " + w + " ");
+function generoPorNome(titulo, artista, album){
+  const art = " " + norm(artista || "") + " ";
+  if(/^ mc /.test(art)) return "funk";   // "MC Fulano" (mas não "Racionais MC's")
+  if(art.trim()) for(const g in GEN_DICT){ if(GEN_DICT[g].some(n => { const m = norm(n); return m && hasWord(art, m); })) return g; }
+  const blob = " " + norm([artista, titulo, album].join(" ")) + " ";
+  for(const g in GEN_WORDS){ if(GEN_WORDS[g].some(w => hasWord(blob, w))) return g; }
+  return null;
+}
+let eqOn = false, eqEstado = "desligado", eqKey = "", eqPend = false, eqT0 = 0, eqVia = "", eqGen = "";
 try{ eqOn = localStorage.getItem("oto_eq") === "1"; }catch(e){}
-async function classificarGenero(titulo, artista){
+async function generoViaApi(titulo, artista){
+  const key = localStorage.getItem("oto_key") || ""; if(!key) return null;
+  const prompt = "Qual é o gênero principal da música \"" + titulo + "\" de \"" + artista + "\"? Responda apenas com uma destas palavras: sertanejo, funk, eletronica, pop, rock, hiphop, mpb, pagode, forro, classica, outro.";
+  let txt = "";
+  if(key.startsWith("sk-ant")){
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", signal: TO(12000),
+      headers: {"content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true"},
+      body: JSON.stringify({model: MODEL, max_tokens: 16, messages: [{role: "user", content: prompt}]})
+    });
+    const d = await r.json(); if(d.error) return null;
+    txt = (d.content || []).map(c => c.text || "").join(" ");
+  }else{
+    const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent", {
+      method: "POST", signal: TO(12000), headers: {"content-type": "application/json", "x-goog-api-key": key},
+      body: JSON.stringify({contents: [{role: "user", parts: [{text: prompt}]}], generationConfig: {maxOutputTokens: 16, temperature: 0}})
+    });
+    const d = await r.json(); if(d.error) return null;
+    txt = (((d.candidates || [])[0] || {}).content || {parts: []}).parts.map(x => x.text || "").join(" ");
+  }
+  txt = norm(txt).replace(/hip hop/g, "hiphop");
+  return Object.keys(EQ_PRESETS).find(g => txt.includes(g)) || null;
+}
+/* Cadeia: memória → dicionário local → IA (Gemini ou Claude) → "outro" (aí a batida da música decide) */
+async function classificarGenero(titulo, artista, album){
   let cache = {}; try{ cache = JSON.parse(localStorage.getItem("oto_gen") || "{}"); }catch(e){}
   const k = norm(artista || titulo);
-  if(cache[k]) return cache[k];
-  const key = localStorage.getItem("oto_key") || "";
-  if(!key || key.startsWith("sk-ant")) return "outro";
-  const prompt = "Qual é o gênero principal da música \"" + titulo + "\" de \"" + artista + "\"? Responda apenas com uma destas palavras: sertanejo, funk, eletronica, pop, rock, hiphop, mpb, pagode, forro, classica, outro.";
-  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent", {
-    method: "POST", signal: TO(12000), headers: {"content-type": "application/json", "x-goog-api-key": key},
-    body: JSON.stringify({contents: [{role: "user", parts: [{text: prompt}]}], generationConfig: {maxOutputTokens: 16, temperature: 0}})
-  });
-  const d = await r.json();
-  const txt = norm((((d.candidates || [])[0] || {}).content || {parts: []}).parts.map(x => x.text || "").join(" "));
-  const gen = Object.keys(EQ_PRESETS).find(g => txt.includes(g)) || "outro";
-  cache[k] = gen; try{ const ks = Object.keys(cache); if(ks.length > 200) delete cache[ks[0]]; localStorage.setItem("oto_gen", JSON.stringify(cache)); }catch(e){}
-  return gen;
+  if(cache[k] && cache[k] !== "outro"){ eqVia = "memória"; return cache[k]; }
+  const loc = generoPorNome(titulo, artista, album);
+  if(loc){ eqVia = "reconhecido pelo nome"; return loc; }
+  let gen = null;
+  try{ gen = await generoViaApi(titulo, artista); }catch(e){ gen = null; }
+  if(gen){
+    eqVia = "identificado pela IA";
+    cache[k] = gen; try{ const ks = Object.keys(cache); if(ks.length > 200) delete cache[ks[0]]; localStorage.setItem("oto_gen", JSON.stringify(cache)); }catch(e){}
+    return gen;
+  }
+  eqVia = ""; return "outro";
+}
+/* Análise do som: se o gênero não foi descoberto, usa o andamento (BPM) e a regularidade da batida captada */
+function estimarPorAudio(){
+  const ts = eqAn.ts; if(ts.length < 24) return null;
+  const iv = []; for(let i = 1; i < ts.length; i++){ const d = ts[i] - ts[i-1]; if(d < 1500) iv.push(d); }
+  if(iv.length < 20) return null;
+  iv.sort((a, b) => a - b);
+  const med = iv[iv.length >> 1];
+  let bpm = 60000 / med; while(bpm < 70) bpm *= 2; while(bpm > 180) bpm /= 2;
+  const reg = iv.filter(d => Math.abs(d - med) < med * .15).length / iv.length;
+  if(reg < .45) return null;
+  if(reg >= .6 && bpm >= 118 && bpm < 132) return "eletronica";
+  if(reg >= .5 && bpm >= 132 && bpm <= 155) return "funk";
+  if(bpm >= 90 && bpm < 118) return "pop";
+  return null;
+}
+function eqUi(){
+  const el = document.getElementById("eqtxt"); if(el) el.textContent = (eqOn && eqGen && eqEstado.startsWith("aplicado")) ? "Perfil atual: " + (EQ_NOMES[eqGen] || eqGen) + (eqVia ? " · " + eqVia : "") : "Ajusta o som ao gênero da música (experimental)";
+}
+async function aplicarPerfil(gen, via){
+  const pr = eqSeguro(EQ_PRESETS[gen] || EQ_PRESETS.outro);
+  const r = await PM.eqAplicar({ganhos: pr.g, grave: pr.b});
+  eqGen = gen; eqVia = via || eqVia;
+  eqEstado = r.ok ? "aplicado para " + (EQ_NOMES[gen] || gen) + (eqVia ? " (" + eqVia + ")" : "") : "o Android não aceitou o equalizador" + (r.erro ? " (" + r.erro + ")" : "");
+  eqUi(); renderDg();
 }
 async function ajustarEq(){
   if(!eqOn || !PM || !PM.eqAplicar) return;
   if(!(ytm.perm && ytm.pkg === YTM_PKG && ytm.playing && ytm.title)) return;
   const chave = ytm.title + "|" + ytm.artist;
-  if(chave === eqKey) return;
-  eqKey = chave; eqEstado = "descobrindo o gênero…";
+  if(chave === eqKey){
+    if(eqPend){                                   // gênero desconhecido: tenta de novo com a batida da música
+      const est = estimarPorAudio();
+      if(est){ eqPend = false; try{ await aplicarPerfil(est, "estimado pela batida"); }catch(e){} }
+      else if(performance.now() - eqT0 > 90000) eqPend = false;
+    }
+    return;
+  }
+  eqKey = chave; eqAn.ts.length = 0; eqPend = false; eqT0 = performance.now(); eqEstado = "descobrindo o gênero…"; eqUi();
   try{
-    const gen = await classificarGenero(ytm.title, ytm.artist);
+    const gen = await classificarGenero(ytm.title, ytm.artist, ytm.album);
     if(eqKey !== chave) return;
-    const pr = EQ_PRESETS[gen] || EQ_PRESETS.outro;
-    const r = await PM.eqAplicar({ganhos: pr.g, grave: pr.b});
-    eqEstado = r.ok ? "aplicado para " + gen : "o Android não aceitou o equalizador" + (r.erro ? " (" + r.erro + ")" : "");
-  }catch(e){ eqEstado = "erro: " + ((e && e.message) || e); }
+    await aplicarPerfil(gen, eqVia);
+    if(gen === "outro" && !eqVia) eqPend = true;
+  }catch(e){ eqEstado = "erro: " + ((e && e.message) || e); eqUi(); }
 }
 const eqSw = document.getElementById("eqsw"); eqSw.checked = eqOn;
 eqSw.onchange = () => {
   eqOn = eqSw.checked; try{ localStorage.setItem("oto_eq", eqOn ? "1" : "0"); }catch(e){}
-  eqKey = "";
-  if(!eqOn){ eqEstado = "desligado"; if(PM && PM.eqDesligar) PM.eqDesligar().catch(() => {}); } else ajustarEq();
+  eqKey = ""; eqGen = "";
+  if(!eqOn){ eqEstado = "desligado"; if(PM && PM.eqDesligar) PM.eqDesligar().catch(() => {}); eqUi(); renderDg(); } else ajustarEq();
 };
+eqUi();
 const batBtn = document.getElementById("batbtn"), batTxt = document.getElementById("battxt");
 async function atualizarBat(){
   if(!(PM && PM.bateria)){ batTxt.textContent = "Só no app instalado, na versão completa"; return; }
@@ -1085,18 +1365,22 @@ batBtn.onclick = async () => { if(PM && PM.pedirBateria){ try{ await PM.pedirBat
 document.addEventListener("visibilitychange", () => { if(!document.hidden) atualizarBat(); });
 atualizarBat();
 
+let polling = false;
 async function pollInfo(){
+  if(polling) return; polling = true;
   try{
     const r = await PM.musicInfo();
     ytm = {decl: r.decl !== false, perm: !!r.perm, pkg: r.pkg || "", playing: !!r.playing, title: r.title || "", artist: r.artist || "", album: r.album || "", dur: r.duration || 0, pos: r.pos || 0, t: performance.now(), err: r.err || ""};
     carregarLetra();
     ajustarEq();
   }catch(e){ ytm.err = String((e && e.message) || e); }
+  polling = false;
   renderDg();
 }
-let lyrCur = null;
+let lyrCur = null, lyrP = "", lyrB = "";
+const lyrEl = document.getElementById("lyr"), txtEl = document.getElementById("txt");
 function atualizarLetra(){
-  const el = document.getElementById("lyr"), tx = document.getElementById("txt");
+  const el = lyrEl, tx = txtEl;
   const ativo = showLyr && ytm.perm && ytm.pkg === YTM_PKG && lyr.length > 0 && state === "idle";
   if(!ativo){ if(el.style.display === "block"){ el.style.display = "none"; tx.style.visibility = "visible"; } lyrIdx = -2; lyrCur = null; return; }
   const pos = ytm.pos + (ytm.playing ? performance.now() - ytm.t : 0) + 300;
@@ -1106,14 +1390,14 @@ function atualizarLetra(){
     lyrIdx = i; el.innerHTML = "";
     const cab = document.createElement("div"); cab.className = "lh"; cab.textContent = "♪ " + ytm.title + " — " + ytm.artist; el.appendChild(cab);
     [i - 1, i, i + 1].forEach((k, n) => { const d = document.createElement("div"); d.className = "l" + n; d.textContent = (lyr[k] ? (lyr[k].text || "♪") : ""); el.appendChild(d); });
-    lyrCur = el.querySelector(".l1");
+    lyrCur = el.querySelector(".l1"); lyrP = ""; lyrB = "";
   }
   if(lyrCur){
     let p = 0;
     if(i >= 0){ const ini = lyr[i].t, fim = lyr[i + 1] ? lyr[i + 1].t : ini + 4000; p = Math.max(0, Math.min(1, (pos - ini) / Math.max(500, Math.min(fim - ini, 5000) * 0.9))); }
-    lyrCur.style.setProperty("--p", (p * 100).toFixed(1) + "%");
+    const ps = (p * 100).toFixed(1) + "%"; if(ps !== lyrP){ lyrP = ps; lyrCur.style.setProperty("--p", ps); }
   }
-  el.style.setProperty("--b", beat.toFixed(2));
+  const bs = (Math.round(beat * 25) / 25).toFixed(2); if(bs !== lyrB){ lyrB = bs; el.style.setProperty("--b", bs); }
 }
 function loopLetra(){ atualizarLetra(); requestAnimationFrame(loopLetra); }
 const lsw = document.getElementById("lyrsw"); lsw.checked = showLyr;
