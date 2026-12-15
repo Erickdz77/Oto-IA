@@ -5,8 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <title>Oto</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap">
 <style>
-  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+  button,input,select,textarea{font-family:inherit}
+  html,body{margin:0;height:100%;background:#000;color:#fff;font-family:"Outfit",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
   canvas{position:fixed;inset:0;width:100%;height:100%}
   #name{position:fixed;top:calc(env(safe-area-inset-top,0px) + 18px);left:0;right:0;text-align:center;font-size:20px;font-weight:300;letter-spacing:.35em;color:#9fb3c8;pointer-events:none}
   #cfg,#chatbtn{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);right:12px;width:44px;height:44px;background:none;border:0;color:#6b7c8f;font-size:24px}
@@ -46,6 +50,7 @@
   #chip.on{color:#bfe3ff;border-color:#2f8cff;box-shadow:0 0 14px rgba(47,140,255,.35)}
   #isl{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);left:50%;transform:translateX(-50%);width:96px;max-height:30px;box-sizing:border-box;overflow:hidden;opacity:0;pointer-events:none;background:#000;border:1px solid #243140;border-radius:26px;padding:6px 18px;text-align:center;z-index:5;transition:width .55s cubic-bezier(.2,1.3,.3,1),max-height .55s cubic-bezier(.2,1.3,.3,1),opacity .25s;box-shadow:0 0 24px rgba(120,190,255,.18)}
   #isl.open{width:min(calc(100vw - 112px),340px);max-height:110px;opacity:1;pointer-events:auto;padding:12px 18px}
+  #isl.open.graf{max-height:210px}
   #isl b{display:block;font-weight:300;font-size:22px;color:#fff}
   #isl span{display:block;font-size:13px;color:#9fb3c8;margin-top:2px;line-height:1.35}
   @keyframes fi{from{opacity:0}to{opacity:1}}
@@ -235,6 +240,8 @@
 
   <div class="sec">Negócio</div>
   <div class="card">
+    <div class="row"><span class="ic">📎</span><div class="tx"><b>Ler arquivo</b><small>PDF, texto ou foto para perguntar</small></div><button id="arqbtn">Escolher</button></div>
+<input type="file" id="arqf" accept="application/pdf,text/plain,text/csv,image/*" style="display:none">
     <div class="row"><span class="ic">🧾</span><div class="tx"><b>Distribuidora</b><small>Lista de preços, saídas do dia e PDF</small></div><button id="distbtn">Abrir</button></div>
   </div>
 
@@ -281,7 +288,7 @@ const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]; // se
 const BUILD = "__BUILD__"; // o GitHub troca pelo número da versão ao gerar o APK
 const REPO = "Erickdz77/Oto-IA";
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
-const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]]. Faça no máximo uma pesquisa e responda logo em seguida, sem enrolar.";
+const SYS = "Você é o Oto, um companheiro virtual de conversa. Fale em português do Brasil de forma natural, frases curtas e completas, no máximo 4 frases, sem nunca deixar uma resposta pela metade. Reaja como uma pessoa de verdade (por exemplo: hum, entendi, claro, poxa), sem exagerar e sem começar sempre do mesmo jeito. Se a pessoa parecer cansada, triste ou irritada, acolha primeiro e depois ajude. Use vírgulas e reticências para criar pausas naturais, como na fala. Nunca use markdown, listas, emojis ou símbolos, porque sua resposta será lida em voz alta. Quando a pessoa pedir para abrir um aplicativo ou site, termine a resposta com [[ABRIR:nome]], usando um destes nomes: whatsapp, youtube, instagram, spotify, tiktok, maps, telegram, netflix, gmail, roteador. O nome roteador abre o painel do roteador de casa e vale quando ela pedir para abrir, reiniciar ou mexer no roteador ou no Wi-Fi; nesse caso avise que ela precisa entrar com a senha do roteador no painel. Quando ela contar algo pessoal e duradouro (nome, gostos, rotina), termine com [[LEMBRAR:fato curto]]. Essas marcações nunca são lidas em voz alta. Para qualquer informação atual ou verificável (clima, notícias, preços, placares, datas, fatos), use a pesquisa do Google e confira antes de responder; se as fontes divergirem ou você não tiver certeza, diga isso em vez de chutar. Para clima e notícias locais, use a cidade da pessoa; se não souber a cidade, pergunte uma vez e guarde com [[LEMBRAR:mora em tal cidade]]. Quando a resposta tiver um dado principal (como temperatura, placar, horário ou preço), termine também com [[CARTAO:dado principal|detalhe curto]]. Faça no máximo uma pesquisa e responda logo em seguida, sem enrolar. Quando ela pedir para ser lembrada de algo ou marcar um compromisso, calcule a data e a hora certas a partir de agora, confirme em voz alta e termine com [[LEMBRETE:aaaa-mm-dd hh:mm|o que lembrar]]. Quando ela pedir um gráfico ou comparar números, descreva em uma frase e termine com [[GRAFICO:título|rótulo=valor;rótulo=valor]], com no máximo 6 itens.";
 let hist = []; try{ hist = JSON.parse(localStorage.getItem("oto_hist") || "[]"); }catch(e){}
 let facts = []; try{ facts = JSON.parse(localStorage.getItem("oto_facts") || "[]"); }catch(e){}
 let handsfree = false, empties = 0, pendingUrl = null; try{ handsfree = localStorage.getItem("oto_hf") === "1"; }catch(e){}
@@ -294,9 +301,11 @@ function sys(){ return SYS + PERSONA[genero] + " Se não tiver certeza ou não a
 function msgs(){ let c = hist.slice(-12); if(c.length && c[0].role !== "user") c = c.slice(1); return c; }
 const APPS = {whatsapp:"https://wa.me/", youtube:"https://www.youtube.com", instagram:"https://www.instagram.com", spotify:"https://open.spotify.com", tiktok:"https://www.tiktok.com", maps:"https://www.google.com/maps", telegram:"https://t.me", netflix:"https://www.netflix.com", gmail:"https://mail.google.com", roteador:"http://192.168.1.1"};
 function runActions(t){
-  return t.replace(/\[\[(ABRIR|LEMBRAR|CARTAO):([^\]]*)\]\]/g, (m, k, v) => {
+  return t.replace(/\[\[(ABRIR|LEMBRAR|CARTAO|LEMBRETE|GRAFICO):([^\]]*)\]\]/g, (m, k, v) => {
     const raw = v.trim(); v = raw.toLowerCase();
     if(k === "CARTAO" && raw) showIsland(raw);
+    if(k === "LEMBRETE" && raw) addRem(raw);
+    if(k === "GRAFICO" && raw) showChart(raw);
     if(k === "LEMBRAR" && v){ if(!facts.includes(v)) facts.push(v); if(facts.length > 25) facts.shift(); }
     if(k === "ABRIR" && APPS[v]) pendingUrl = APPS[v];
     return "";
@@ -305,7 +314,7 @@ function runActions(t){
 let islT = null;
 function showIsland(raw){
   const isl = document.getElementById("isl"), p = raw.split("|");
-  isl.innerHTML = "";
+  isl.innerHTML = ""; isl.classList.remove("graf");
   const a = document.createElement("b"); a.textContent = p[0].trim();
   const d = document.createElement("span"); d.textContent = (p[1] || "").trim();
   isl.appendChild(a); isl.appendChild(d);
@@ -834,6 +843,86 @@ hf.onchange = () => {
 };
 document.getElementById("clr").onclick = () => { hist = []; facts = []; persist(); renderLog(); say("Memória e histórico apagados."); };
 
+/* ---------- Lembretes e agenda, memória, arquivos e gráficos ---------- */
+let rems = []; try{ rems = JSON.parse(localStorage.getItem("oto_rem") || "[]"); }catch(e){}
+function saveRems(){ try{ localStorage.setItem("oto_rem", JSON.stringify(rems)); }catch(e){} }
+function addRem(raw){
+  const p = raw.split("|"), d = new Date((p[0] || "").trim().replace(" ", "T")), x = (p[1] || "").trim();
+  if(!x || isNaN(d) || d.getTime() < Date.now() - 60000) return;
+  rems.push({t: d.getTime(), x: x}); rems.sort((a, b) => a.t - b.t); saveRems();
+  try{ if(window.Notification && Notification.permission === "default") Notification.requestPermission(); }catch(e){}
+}
+function fmtRem(r){ return new Date(r.t).toLocaleString("pt-BR", {weekday:"long", day:"numeric", month:"long", hour:"2-digit", minute:"2-digit"}) + ", " + r.x; }
+function checkRems(){
+  if(!rems.length || rems[0].t > Date.now() || state !== "idle") return;
+  const r = rems.shift(); saveRems(); const m = "Lembrete: " + r.x + ".";
+  hist.push({role:"assistant", content:m}); persist(); renderChat(); showIsland("Lembrete|" + r.x);
+  try{ if(window.Notification && Notification.permission === "granted") new Notification("Oto", {body: r.x}); }catch(e){}
+  entregar(m);
+}
+setInterval(checkRems, 15000);
+
+function showChart(raw){
+  const p = raw.split("|"), it = (p[1] || "").split(";").map(z => z.split("=")).filter(z => z.length === 2 && isFinite(parseFloat(z[1]))).slice(0, 6).map(z => [z[0].trim(), parseFloat(z[1])]);
+  if(!it.length) return;
+  const isl = document.getElementById("isl"), NS = "http://www.w3.org/2000/svg", mx = Math.max.apply(null, it.map(z => Math.abs(z[1]))) || 1;
+  isl.innerHTML = ""; const a = document.createElement("b"); a.textContent = p[0].trim(); a.style.fontSize = "16px"; isl.appendChild(a);
+  const sv = document.createElementNS(NS, "svg"); sv.setAttribute("viewBox", "0 0 300 " + (it.length * 22 + 4)); sv.style.cssText = "width:100%;margin-top:6px";
+  const el = (n, at, tx) => { const e = document.createElementNS(NS, n); for(const k in at) e.setAttribute(k, at[k]); if(tx != null) e.textContent = tx; sv.appendChild(e); };
+  it.forEach((z, i) => { const y = i * 22 + 2, w = Math.max(2, Math.abs(z[1]) / mx * 170);
+    el("text", {x:0, y:y + 13, fill:"#9fb3c8", "font-size":11}, z[0].slice(0, 10));
+    el("rect", {x:62, y:y, width:w, height:16, rx:4, fill:"#78beff"});
+    el("text", {x:62 + w + 5, y:y + 13, fill:"#fff", "font-size":11}, String(z[1])); });
+  isl.appendChild(sv); isl.classList.add("graf"); isl.classList.remove("open"); void isl.offsetWidth; isl.classList.add("open");
+  clearTimeout(islT); islT = setTimeout(() => isl.classList.remove("open"), 20000);
+}
+
+let anexo = null;
+const arqIn = document.getElementById("arqf");
+document.getElementById("arqbtn").onclick = () => arqIn.click();
+arqIn.onchange = async () => {
+  const f = arqIn.files[0]; arqIn.value = ""; if(!f) return;
+  if(f.size > 15 * 1024 * 1024){ say("O arquivo é grande demais (máximo 15 MB)."); return; }
+  try{
+    if(/^text\//.test(f.type) || /\.(txt|csv|md)$/i.test(f.name)) anexo = {nome:f.name, txt:(await f.text()).slice(0, 60000), t:Date.now()};
+    else anexo = {nome:f.name, mime:f.type || "application/pdf", data:b64(new Uint8Array(await f.arrayBuffer())), t:Date.now()};
+    say("Arquivo " + f.name + " pronto. Agora é só perguntar sobre ele.");
+  }catch(e){ say("Não consegui abrir esse arquivo."); }
+};
+async function perguntarArquivo(q){
+  const key = localStorage.getItem("oto_key") || "";
+  if(!key || key.startsWith("sk-ant") || key.startsWith("gsk_")) return "Para ler arquivos preciso da chave do Gemini.";
+  anexo.t = Date.now();
+  const parts = anexo.txt != null ? [{text:"Arquivo " + anexo.nome + ":\n" + anexo.txt + "\n\nPergunta: " + q}] : [{inlineData:{mimeType:anexo.mime, data:anexo.data}}, {text:q}];
+  let erro = "Não consegui ler o arquivo agora.";
+  for(const m of GEMINI_MODELS){
+    try{
+      const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + m + ":generateContent", {method:"POST", signal:TO(40000), headers:{"content-type":"application/json", "x-goog-api-key":key},
+        body: JSON.stringify({system_instruction:{parts:[{text:"Responda em português do Brasil, em no máximo 5 frases curtas, sem markdown nem símbolos, usando só o conteúdo do arquivo. Se a resposta não estiver nele, diga isso."}]}, contents:[{role:"user", parts:parts}], generationConfig:{maxOutputTokens:1024, temperature:0.3}})});
+      const d = await r.json();
+      if(d.error){ if(/quota/i.test(d.error.message || "")) erro = "O limite grátis do Gemini acabou por agora."; continue; }
+      const x = (((((d.candidates || [])[0] || {}).content || {}).parts) || []).map(z => z.text || "").join("").trim();
+      if(x) return x;
+    }catch(e){}
+  }
+  return erro;
+}
+const ntm = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+function handleLocal(q){
+  const n = ntm(q);
+  if(/\b(meus|quais|ver|minha|mostra\w*)\b.*\b(lembretes?|compromissos?|agenda)\b|\bagenda de hoje\b/.test(n))
+    return rems.length ? "Você tem " + rems.length + (rems.length > 1 ? " lembretes. " : " lembrete. ") + rems.slice(0, 5).map(fmtRem).join(". ") + "." : "Você não tem nenhum lembrete marcado.";
+  if(/\b(apag\w*|limp\w*|cancel\w*)\b.*\b(lembretes?|agenda|compromissos?)\b/.test(n)){ rems = []; saveRems(); return "Pronto, apaguei seus lembretes."; }
+  if(/o que (voce )?(sabe|lembra)\w* (de|sobre) mim/.test(n)) return facts.length ? "Eu sei que " + facts.join(". ") + "." : "Ainda não guardei nada sobre você.";
+  const m = n.match(/^esqueca (?!tudo)(.+)/);
+  if(m){ const k = m[1].trim(), b = facts.length; facts = facts.filter(f => !ntm(f).includes(k)); persist(); return b > facts.length ? "Pronto, esqueci isso." : "Não achei isso na minha memória."; }
+  if(/\b(fecha\w*|limpa\w*|tira\w*|esquece\w*)\b.*\barquivo\b/.test(n)){ anexo = null; return "Arquivo fechado."; }
+  const base = handleLocalBase(q);
+  if(base !== null && base !== undefined) return base;
+  if(anexo && Date.now() - anexo.t < 600000) return perguntarArquivo(q);
+  return null;
+}
+
 /* ---------- Distribuidora: lista de preços, saídas do dia e PDF ---------- */
 const BRL = n => (Number(n) || 0).toLocaleString("pt-BR", {style:"currency", currency:"BRL"}).replace(/\u00a0/g, " ");
 const fq = n => String(n).replace(".", ",");
@@ -955,7 +1044,7 @@ async function executarMusica(mc){
     return {next: "Próxima música.", previous: "Voltando.", pause: "Pausado.", play: "Continuando."}[mc.acao];
   }catch(e){ return "Não consegui controlar a música: " + ((e && e.message) || e); }
 }
-function handleLocal(q){
+function handleLocalBase(q){
   const t = norm(q).replace(/^(ola oto|oi oto|oto)\s+/, "");
   const spl = salvarPlaylistCmd(q); if(spl) return spl;
   const mc = musicaCmd(t); if(mc) return executarMusica(mc);
