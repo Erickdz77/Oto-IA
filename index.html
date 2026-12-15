@@ -111,13 +111,14 @@
   html.light #ctxt{background:#f4f6f9;color:#111;border-color:#cfd6de}
   #lyr{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);padding:0 26px;text-align:center;pointer-events:none;display:none;color:#fff}
   #lyr .lh{font-size:12px;color:#7a8ca0;margin-bottom:10px;letter-spacing:.04em}
-  #lyr .l0{font-size:15px;opacity:.38;margin:4px 0;animation:lyrup .28s cubic-bezier(.2,.8,.2,1) both}
-  #lyr .l2{font-size:15px;opacity:.38;margin:4px 0;animation:lyrin2 .3s cubic-bezier(.2,.8,.2,1) both}
-  #lyr .l1{font-size:25px;font-weight:700;line-height:1.28;margin:8px 0;--p:0%;background-image:linear-gradient(180deg,#fff var(--p),rgba(255,255,255,calc(.32 + .3*var(--b,0))) var(--p));-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 calc(12px + 28px*var(--b,0)) rgba(120,190,255,calc(.4 + .55*var(--b,0))));transform:scale(calc(1 + .045*var(--b,0)));animation:lyrin .3s cubic-bezier(.2,.8,.2,1) both}
-  @keyframes lyrin{from{opacity:0;transform:translateY(-24px) scale(.97)}to{opacity:1}}
-  @keyframes lyrup{from{opacity:0;transform:translateY(-16px)}to{opacity:.38}}
-  @keyframes lyrin2{from{opacity:0;transform:translateY(-16px)}to{opacity:.38}}
-  html.light #lyr .l1{background-image:linear-gradient(180deg,#111 var(--p),rgba(0,0,0,calc(.28 + .2*var(--b,0))) var(--p));filter:drop-shadow(0 0 calc(8px + 22px*var(--b,0)) rgba(31,111,224,calc(.25 + .45*var(--b,0))))}
+  #lyr .l0,#lyr .l2{font-size:15px;opacity:.38;margin:4px 0;animation:lyrfade .6s ease both}
+  #lyr .l1{font-size:25px;font-weight:700;line-height:1.3;margin:8px 0;transform:scale(calc(1 + .03*var(--b,0)))}
+  #lyr .w{display:inline-block;opacity:.28;transform:scale(.93);transition:opacity .35s ease,transform .4s cubic-bezier(.2,1.5,.4,1),color .3s ease;animation:lyrw .6s cubic-bezier(.2,.9,.3,1) backwards}
+  #lyr .w.on{opacity:1;transform:scale(1)}
+  #lyr .w.cur{color:#dff1ff;transform:scale(calc(1.05 + .13*var(--b,0)));text-shadow:0 0 calc(10px + 28px*var(--b,0)) rgba(120,190,255,calc(.5 + .45*var(--b,0)));transition:opacity .35s ease,transform .09s linear,color .3s ease}
+  @keyframes lyrw{from{opacity:0;filter:blur(8px);transform:scale(.7) rotate(-3deg)}}
+  @keyframes lyrfade{from{opacity:0;filter:blur(6px)}to{opacity:.38;filter:blur(0)}}
+  html.light #lyr .w.cur{color:#0b4fb3;text-shadow:0 0 calc(8px + 20px*var(--b,0)) rgba(31,111,224,calc(.3 + .4*var(--b,0)))}
   html.light #lyr{color:#111}
   html.light #lyr .lh{color:#6b7c8f}
   @media (min-aspect-ratio:115/100){ #lyr{left:46%;right:5%;top:20%;bottom:auto;text-align:left} }
@@ -400,11 +401,18 @@ function aplicarTema(){
 function setTema(v){ light = v; try{ localStorage.setItem("oto_tema", v ? "light" : "dark"); }catch(e){} aplicarTema(); }
 let musicOn = false, musicLvl = -1, musLv = 0, beat = 0, avgB = 0, lastBeat = 0, bv = 1;
 /* amostras de batida da faixa atual (usadas pelo equalizador quando não há como saber o gênero) */
-const eqAn = {ts: [], lvl: 0, n: 0};
+const eqAn = {ts: [], lvl: 0, n: 0, bs: 0, ls: 0, fin: false};
+let avgV = 0;
 function amostraMusica(bass){
   const agora = performance.now();
+  if(musicLvl > .03){ eqAn.n++; eqAn.bs += bass; eqAn.ls += Math.min(1, musicLvl); }   // estatística do grave da faixa (usada pelo equalizador)
   avgB += (bass - avgB) * 0.08;
-  if(bass > avgB * 1.3 + 2 && agora - lastBeat > 170){ beat = 1; lastBeat = agora; if(eqAn.ts.length < 400) eqAn.ts.push(agora); }
+  avgV += (Math.abs(bass - avgB) - avgV) * 0.05;     // variação normal do grave: o limite se adapta a faixas de muito ou pouco grave
+  const lim = avgB + Math.max(avgV * 1.5, avgB * .22, 1.5);
+  if(bass > lim && agora - lastBeat > 160){
+    beat = Math.max(beat, Math.min(1, .6 + .4 * (bass - lim) / Math.max(avgV * 2, 1)));   // batida forte pulsa mais que batida fraca
+    lastBeat = agora; if(eqAn.ts.length < 400) eqAn.ts.push(agora);
+  }
 }
 let t = 0, state = "idle", en = .15, barAmp = .08, vm = 0, angY = 0, angV = 0, lastF = 0;
 const target = {idle:.15, listening:.55, thinking:.85, speaking:1};
@@ -412,6 +420,7 @@ const sm = (f, k) => 1 - Math.pow(1 - f, k);   // suavização independente da t
 const THIN = [{rad:1.5, tx:.30, tz:.10, oy:0, f:0}, {rad:1.68, tx:.24, tz:-.08, oy:0, f:1.7}];
 rings.forEach(g => { g.ph = 0; });
 
+let bp = 0;   // envelope do pulso da batida (sobe na hora, desce suave)
 function frame(now){
   requestAnimationFrame(frame);
   now = now || performance.now();
@@ -423,13 +432,14 @@ function frame(now){
   const mus = musicOn && state === "idle";
   beat *= Math.pow(.86, k);
   if(mus && musicLvl < 0) beat = Math.max(beat, Math.pow(Math.max(0, Math.sin(t*12.566)), 8));
+  bp = Math.max(beat, bp*Math.pow(.91, k)); const bpv = mus ? bp : 0;
   bv += ((mus ? 0 : 1) - bv)*sm(.15, k);
   musLv += ((mus ? (musicLvl >= 0 ? Math.min(1, musicLvl) : 0.4 + 0.4*Math.pow(Math.max(0, Math.sin(t*6.2)), 2)) : 0) - musLv)*sm(.25, k);
   en += ((mus ? .6 : target[state]) - en)*sm(.05, k);
   vm += ((mus ? 1 : 0) - vm)*sm(.04, k);        // 0 = giro lateral (normal) · 1 = giro vertical, de baixo para cima (modo música)
   ease = 1 - Math.pow(1 - Math.min(1, t/2), 3); const RS = R*(.55 + .45*ease);
   const te = Math.min(1, t/INTRO), intro = te < 1;
-  const pulse = ((1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1))) * (1 + .04*musLv);
+  const pulse = ((1 + en*.05*Math.sin(t*(state==="speaking" ? 9 : 3))) * (1 + .012*Math.sin(t*1.1))) * (1 + .04*musLv + .09*bpv);
   ctx.clearRect(0,0,W,H);
   const cor = state==="listening" ? (light ? "#1f6fe0" : "#bfe3ff") : (light ? "#111" : "#fff");
   ctx.fillStyle = cor; ctx.strokeStyle = cor;
@@ -459,7 +469,7 @@ function frame(now){
 
   // globo de pontos (com montagem da intro: cada ponto vem de um lugar e se encaixa)
   const cy = Math.cos(angY), sy = Math.sin(angY), ax = .35 + angV, cx = Math.cos(ax), sx = Math.sin(ax);
-  const ps = RS*pulse, bs = 1.25;
+  const ps = RS*pulse, bs = 1.25*(1 + .4*bpv);
   for(let i=0;i<N;i++){
     const p = sph[i], x1 = p[0]*cy + p[2]*sy, z1 = -p[0]*sy + p[2]*cy;
     const y2 = p[1]*cx - z1*sx, z2 = p[1]*sx + z1*cx;
@@ -469,7 +479,7 @@ function frame(now){
   }
 
   // órbitas pontilhadas
-  const rb = RS;
+  const rb = RS*(1 + .025*bpv);
   for(let gi=0; gi<rings.length; gi++){
     const g = rings[gi];
     g.ph += dt*g.sp*(1 + en);
@@ -1234,19 +1244,21 @@ function renderDg(force){
 /* Foco em qualidade: corta a "lama" (médio-grave ~230 Hz), mantém o grave firme (sem inchar), realça a voz e a presença
    (~3,6 kHz) e dá um pouco de brilho. Cada estilo muda só o tempero. Bandas: 60 · 230 · 910 · 3600 · 14000 Hz (dB). */
 const EQ_PRESETS = {
-  sertanejo:{g:[1,-1,1,2.5,1.5], b:80}, funk:{g:[3,-1.5,0,1.5,1], b:200}, eletronica:{g:[3,-1,-.5,1,2.5], b:150},
-  pop:{g:[1.5,-1,.5,2,1.5], b:100}, rock:{g:[2,-.5,-.5,2.5,1.5], b:80}, hiphop:{g:[3,-1,0,2,.5], b:200},
-  mpb:{g:[.5,-.5,1,2,1], b:50}, pagode:{g:[1,-.5,1,2,1], b:80}, forro:{g:[1,-.5,1,2,.5], b:80},
-  classica:{g:[0,0,0,1,1.5], b:0}, outro:{g:[1,-1,0,1.5,1], b:60}
+  sertanejo:{g:[2,-1.5,1,3,1.5], b:110}, funk:{g:[4.5,-2,0,2,1.5], b:260}, eletronica:{g:[4,-1.5,-.5,1.5,3], b:230},
+  pop:{g:[2.5,-1.5,.5,3,2], b:140}, rock:{g:[3,-1,-.5,3,2], b:120}, hiphop:{g:[4.5,-1.5,0,2.5,1], b:260},
+  mpb:{g:[1,-1,1,3,1.5], b:70}, pagode:{g:[2,-1,1,3,1.5], b:110}, forro:{g:[2,-1,1,3,1], b:110},
+  classica:{g:[0,0,0,1.5,2], b:0}, outro:{g:[2,-1.5,.5,2.5,1.5], b:90}
 };
 const EQ_NOMES = {sertanejo:"Sertanejo", funk:"Funk", eletronica:"Eletrônico", pop:"Pop", rock:"Rock", hiphop:"Hip hop", mpb:"MPB", pagode:"Pagode", forro:"Forró", classica:"Clássica", outro:"Padrão"};
-/* Qualidade primeiro: o formato da curva é mantido, mas o maior reforço é limitado a +2,5 dB
-   (o resto desce junto) e o reforço de graves a 200. Assim o sinal não estoura nem distorce. */
+/* Margem de segurança: o formato da curva é mantido, o maior reforço fica em +5 dB e, quando passa de +3 dB, o resto desce um pouco
+   junto (folga contra distorção, sem sacrificar a voz). O reforço de graves vai até 300. */
 function eqSeguro(pr){
-  let g = pr.g.map(v => Math.max(-6, Math.min(6, v)));
+  let g = pr.g.map(v => Math.max(-8, Math.min(8, v)));
   const m = Math.max.apply(null, g);
-  if(m > 2.5){ const d = m - 2.5; g = g.map(v => Math.round((v - d)*10)/10); }
-  return {g: g, b: Math.max(0, Math.min(200, pr.b))};
+  let d = 0; if(m > 5) d = m - 5;
+  if(m - d > 3) d += (m - d - 3) * .35;
+  if(d > 0) g = g.map(v => Math.round((v - d)*10)/10);
+  return {g: g, b: Math.max(0, Math.min(300, Math.round(pr.b)))};
 }
 /* Dicionário local (funciona sem internet): artista ou palavra-chave → gênero */
 const GEN_DICT = {
@@ -1331,12 +1343,30 @@ function estimarPorAudio(){
 function eqUi(){
   const el = document.getElementById("eqtxt"); if(el) el.textContent = (eqOn && eqGen && eqEstado.startsWith("aplicado")) ? "Perfil atual: " + (EQ_NOMES[eqGen] || eqGen) + (eqVia ? " · " + eqVia : "") : "Som mais limpo: realça voz e punch de cada estilo";
 }
-async function aplicarPerfil(gen, via){
-  const pr = eqSeguro(EQ_PRESETS[gen] || EQ_PRESETS.outro);
+async function aplicarPerfil(gen, via, custom){
+  const pr = eqSeguro(custom || EQ_PRESETS[gen] || EQ_PRESETS.outro);
   const r = await PM.eqAplicar({ganhos: pr.g, grave: pr.b});
   eqGen = gen; eqVia = via || eqVia;
   eqEstado = r.ok ? "aplicado para " + (EQ_NOMES[gen] || gen) + (eqVia ? " (" + eqVia + ")" : "") : "o Android não aceitou o equalizador" + (r.erro ? " (" + r.erro + ")" : "");
   eqUi(); renderDg();
+}
+/* Ajuste fino por faixa: mede o quanto de grave a música realmente tem (em relação ao volume geral) e compara com as faixas
+   anteriores (a referência fica guardada no aparelho). Muito grave: valoriza o grave, limpa a "lama" e abre a voz para não ser
+   engolida. Pouco grave: dá corpo. Faixa muito alta: segura o grave para não distorcer. Roda uma vez por música. */
+async function refinarGrave(){
+  const n = eqAn.n, lvl = eqAn.ls / n, ratio = (eqAn.bs / n) / Math.max(.02, lvl);
+  let ref = 0; try{ ref = parseFloat(localStorage.getItem("oto_bassref")) || 0; }catch(e){}
+  try{ localStorage.setItem("oto_bassref", String(ref ? ref * .85 + ratio * .15 : ratio)); }catch(e){}
+  if(!ref || !isFinite(ratio) || !isFinite(ref)) return;      // primeira faixa: ainda não há com o que comparar
+  const heavy = Math.max(-1, Math.min(1, (ratio / ref - 1) / .5));
+  const loud = Math.max(0, Math.min(1, (lvl - .55) / .35));
+  const base = EQ_PRESETS[eqGen] || EQ_PRESETS.outro, g = base.g.slice();
+  let b = base.b;
+  if(heavy > 0){ g[0] = Math.min(5, g[0] + 2.5 * heavy); g[1] -= 1.2 * heavy; g[2] += .6 * heavy; g[3] += 1.2 * heavy; b += 120 * heavy; }
+  else if(heavy < 0){ g[0] += 1.8 * -heavy; b += 60 * -heavy; }
+  g[0] -= 1.5 * loud; b -= 120 * loud;
+  if(Math.abs(heavy) < .15 && loud < .15) return;              // praticamente igual ao normal: não mexe
+  await aplicarPerfil(eqGen, (eqVia ? eqVia + " · " : "") + (heavy > .15 ? "muito grave" : heavy < -.15 ? "pouco grave" : "volume alto"), {g: g, b: Math.max(0, b)});
 }
 async function ajustarEq(){
   if(!eqOn || !PM || !PM.eqAplicar) return;
@@ -1347,10 +1377,12 @@ async function ajustarEq(){
       const est = estimarPorAudio();
       if(est){ eqPend = false; try{ await aplicarPerfil(est, "estimado pela batida"); }catch(e){} }
       else if(performance.now() - eqT0 > 90000) eqPend = false;
+    }else if(!eqAn.fin && eqAn.n >= 160 && eqGen && eqEstado.startsWith("aplicado")){   // ~8 s de áudio medido
+      eqAn.fin = true; try{ await refinarGrave(); }catch(e){}
     }
     return;
   }
-  eqKey = chave; eqAn.ts.length = 0; eqPend = false; eqT0 = performance.now(); eqEstado = "descobrindo o gênero…"; eqUi();
+  eqKey = chave; eqAn.ts.length = 0; eqAn.n = 0; eqAn.bs = 0; eqAn.ls = 0; eqAn.fin = false; eqPend = false; eqT0 = performance.now(); eqEstado = "descobrindo o gênero…"; eqUi();
   try{
     const gen = await classificarGenero(ytm.title, ytm.artist, ytm.album);
     if(eqKey !== chave) return;
@@ -1390,7 +1422,7 @@ async function pollInfo(){
   polling = false;
   renderDg();
 }
-let lyrCur = null, lyrP = "", lyrB = "";
+let lyrCur = null, lyrP = "", lyrB = "", lyrW = [], lyrLit = -1;
 const lyrEl = document.getElementById("lyr"), txtEl = document.getElementById("txt");
 function atualizarLetra(){
   const el = lyrEl, tx = txtEl;
@@ -1402,13 +1434,24 @@ function atualizarLetra(){
   if(i !== lyrIdx){
     lyrIdx = i; el.innerHTML = "";
     const cab = document.createElement("div"); cab.className = "lh"; cab.textContent = "♪ " + ytm.title + " — " + ytm.artist; el.appendChild(cab);
-    [i - 1, i, i + 1].forEach((k, n) => { const d = document.createElement("div"); d.className = "l" + n; d.textContent = (lyr[k] ? (lyr[k].text || "♪") : ""); el.appendChild(d); });
-    lyrCur = el.querySelector(".l1"); lyrP = ""; lyrB = "";
+    lyrW = [];
+    [i - 1, i, i + 1].forEach((k, n) => {
+      const d = document.createElement("div"); d.className = "l" + n;
+      const tx1 = (lyr[k] ? (lyr[k].text || "♪") : "");
+      if(n === 1){   // linha atual: cada palavra é um elemento e acende na hora em que é cantada
+        const ws = tx1.split(/\s+/).filter(Boolean), gap = Math.min(45, 360 / Math.max(1, ws.length));
+        ws.forEach((w, q) => { if(q) d.appendChild(document.createTextNode(" ")); const sp = document.createElement("span"); sp.className = "w"; sp.textContent = w; sp.style.animationDelay = Math.round(q * gap) + "ms"; d.appendChild(sp); lyrW.push(sp); });
+      }else d.textContent = tx1;
+      el.appendChild(d);
+    });
+    lyrCur = el.querySelector(".l1"); lyrP = ""; lyrB = ""; lyrLit = -1;
   }
   if(lyrCur){
     let p = 0;
     if(i >= 0){ const ini = lyr[i].t, fim = lyr[i + 1] ? lyr[i + 1].t : ini + 4000; p = Math.max(0, Math.min(1, (pos - ini) / Math.max(500, Math.min(fim - ini, 5000) * 0.9))); }
-    const ps = (p * 100).toFixed(1) + "%"; if(ps !== lyrP){ lyrP = ps; lyrCur.style.setProperty("--p", ps); }
+    const nw = lyrW.length, lit = (i >= 0 && nw) ? Math.min(nw, Math.floor(p * nw) + 1) : 0, run = p < .999;
+    const kk = lit * 2 + (run ? 1 : 0);
+    if(kk !== lyrLit){ lyrLit = kk; for(let q = 0; q < nw; q++){ lyrW[q].classList.toggle("on", q < lit); lyrW[q].classList.toggle("cur", run && q === lit - 1); } }
   }
   const bs = (Math.round(beat * 25) / 25).toFixed(2); if(bs !== lyrB){ lyrB = bs; el.style.setProperty("--b", bs); }
 }
