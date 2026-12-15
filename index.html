@@ -269,13 +269,15 @@
     <h2>Chave da API</h2>
     <p>Cole aqui a sua chave: do Claude (começa com sk-ant) ou a chave grátis do Google Gemini (começa com AIza). O Oto reconhece sozinho. Ela fica guardada só neste aparelho.</p>
     <input id="key" type="password" placeholder="sk-ant-... ou AIza..." autocomplete="off">
+    <p style="margin-top:-4px">Chave reserva (opcional): chave grátis do Groq, começa com gsk_. É usada quando a principal falhar ou atingir o limite.</p>
+    <input id="key2" type="password" placeholder="gsk_..." autocomplete="off">
     <button id="save">Salvar</button><button id="close">Fechar</button>
   </div>
 </div>
 
 <script>
 window.onerror=(m,u,l)=>{try{document.getElementById("txt").textContent="Erro: "+m+" (linha "+l+")";}catch(e){}};
-const GEMINI_MODELS = ["gemini-flash-lite-latest", "gemini-flash-latest"]; // se o primeiro estiver lotado, tenta o segundo
+const GEMINI_MODELS = ["gemini-flash-latest", "gemini-flash-lite-latest"]; // se o primeiro estiver lotado, tenta o segundo
 const BUILD = "__BUILD__"; // o GitHub troca pelo número da versão ao gerar o APK
 const REPO = "Erickdz77/Oto-IA";
 const MODEL = "claude-haiku-5-5"; // troque por "claude-sonnet-5-5" se quiser respostas mais elaboradas
@@ -288,7 +290,7 @@ const PERSONA = {
   f:" Sua personalidade é feminina: calma, suave, carinhosa e acolhedora, de fala delicada e atenciosa. Refira-se a si mesma no feminino (por exemplo: estou pronta).",
   m:" Sua personalidade é masculina: séria, firme, objetiva e confiante, de fala grave e direta, de homem experiente e respeitoso. Fale pouco, sem diminutivos, sem exclamações e sem excesso de simpatia; use expressões como certo, entendido, pois não. Refira-se a si mesmo no masculino (por exemplo: estou pronto)."
 };
-function sys(){ return SYS + PERSONA[genero] + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
+function sys(){ return SYS + PERSONA[genero] + " Se não tiver certeza ou não achar a informação, diga com honestidade que não sabe; nunca invente fatos, nomes, números ou datas." + " Agora são " + new Date().toLocaleString("pt-BR") + "." + (facts.length ? " O que você já sabe sobre a pessoa: " + facts.join("; ") + "." : ""); }
 function msgs(){ let c = hist.slice(-12); if(c.length && c[0].role !== "user") c = c.slice(1); return c; }
 const APPS = {whatsapp:"https://wa.me/", youtube:"https://www.youtube.com", instagram:"https://www.instagram.com", spotify:"https://open.spotify.com", tiktok:"https://www.tiktok.com", maps:"https://www.google.com/maps", telegram:"https://t.me", netflix:"https://www.netflix.com", gmail:"https://mail.google.com", roteador:"http://192.168.1.1"};
 function runActions(t){
@@ -597,7 +599,7 @@ async function callGemini(key){
         body: JSON.stringify({
           system_instruction:{parts:[{text:sys()}]},
           contents: msgs().map(m => ({role: m.role==="assistant" ? "model" : "user", parts:[{text:m.content}]})),
-          generationConfig:{maxOutputTokens:4096},
+          generationConfig:{maxOutputTokens:4096, temperature:0.4},
           tools: useSearch ? [{google_search:{}}] : undefined
         })
       });
@@ -616,7 +618,8 @@ async function callGemini(key){
   throw lastErr;
 }
 
-async function callModel(key){
+async function callModelBase(key){
+  if(key.startsWith("gsk_")) return callGroq(key);
   if(key.startsWith("sk-ant")){
     const r = await fetch("https://api.anthropic.com/v1/messages", {
       method:"POST",
@@ -635,6 +638,24 @@ async function callModel(key){
   return callGemini(key);
 }
 
+async function callGroq(key){
+  const r = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    method:"POST", signal: TO(20000),
+    headers:{"content-type":"application/json", "authorization":"Bearer " + key},
+    body: JSON.stringify({model:"llama-3.3-70b-versatile", temperature:0.4, max_tokens:400, messages:[{role:"system", content:sys()}].concat(msgs())})
+  });
+  const d = await r.json();
+  if(d.error) throw new Error(d.error.message || "erro no Groq");
+  const t = (((d.choices || [])[0] || {}).message || {}).content;
+  if(!t || !t.trim()) throw new Error("resposta vazia");
+  return t.trim();
+}
+/* tenta a chave principal; se falhar (limite, instabilidade), tenta a chave reserva do Groq */
+async function callModel(key){
+  let k2 = ""; try{ k2 = (localStorage.getItem("oto_key2") || "").trim(); }catch(e){}
+  try{ return await callModelBase(key); }
+  catch(e){ if(k2.startsWith("gsk_") && !key.startsWith("gsk_")) return await callGroq(k2); throw e; }
+}
 const TO = ms => (window.AbortSignal && AbortSignal.timeout) ? AbortSignal.timeout(ms) : undefined;
 let askId = 0;
 function entregar(texto){
@@ -1527,11 +1548,11 @@ document.getElementById("lt").onchange = e => setTema(e.target.checked);
 aplicarTema();
 
 /* ---------- Configurações ---------- */
-const box = document.getElementById("box"), keyIn = document.getElementById("key");
-function openKey(){ try{ keyIn.value = localStorage.getItem("oto_key") || ""; }catch(e){} box.classList.add("show"); }
+const box = document.getElementById("box"), keyIn = document.getElementById("key"), key2In = document.getElementById("key2");
+function openKey(){ try{ keyIn.value = localStorage.getItem("oto_key") || ""; key2In.value = localStorage.getItem("oto_key2") || ""; }catch(e){} box.classList.add("show"); }
 document.getElementById("close").onclick = () => box.classList.remove("show");
 document.getElementById("save").onclick = () => {
-  try{ localStorage.setItem("oto_key", keyIn.value.trim()); }catch(e){ say("Não consegui salvar a chave neste navegador."); }
+  try{ localStorage.setItem("oto_key", keyIn.value.trim()); localStorage.setItem("oto_key2", key2In.value.trim()); }catch(e){ say("Não consegui salvar a chave neste navegador."); }
   box.classList.remove("show");
   say("Chave salva. Toque na tela e fale comigo.");
 };
